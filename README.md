@@ -337,4 +337,4 @@ Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
 | **LGPD**: só dados necessários, aviso de privacidade, nada sensível no Git | Formulário público pede só nome e telefone, com aceite obrigatório; `.env` e backups no `.gitignore`; seed fictício |
 | Diagrama de classes | [`docs/diagrama-de-classes.md`](docs/diagrama-de-classes.md) |
 
-> Itens da proposta que dependem da equipe e do parceiro (termo de parceria, registros de encontros, oficina de capacitação, relatório de extensão, publicação de fato e pull requests revisados) não fazem parte do código e devem ser feitos pela equipe.
+
