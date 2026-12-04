@@ -1,0 +1,89 @@
+import type { Usuario } from '../domain/entidades.js';
+import { ConflitoError, NaoEncontradoError, RegraDeNegocioError } from '../domain/erros.js';
+import type { FiltroBusca, PaginatedResult } from '../domain/PaginatedResult.js';
+import { Perfil, type UsuarioAutenticado } from '../domain/tipos.js';
+import type { IPasswordHasher } from '../infra/seguranca.js';
+import type {
+  IUsuarioRepository,
+  UsuarioAtualizarDados,
+} from '../repositories/interfaces/index.js';
+
+export interface NovoUsuario {
+  nome: string;
+  email: string;
+  senha: string;
+  perfil: Perfil;
+}
+
+export class UsuarioService {
+  constructor(
+    private readonly usuarios: IUsuarioRepository,
+    private readonly hasher: IPasswordHasher,
+  ) {}
+
+  listar(filtro: FiltroBusca): Promise<PaginatedResult<Usuario>> {
+    return this.usuarios.listar(filtro);
+  }
+
+  async buscar(id: number): Promise<Usuario> {
+    const usuario = await this.usuarios.buscarPorId(id);
+    if (!usuario) throw new NaoEncontradoError('Usuário', id);
+    return usuario;
+  }
+
+  async criar(dados: NovoUsuario): Promise<Usuario> {
+    await this.garantirEmailLivre(dados.email);
+    const senhaHash = await this.hasher.gerarHash(dados.senha);
+    return this.usuarios.criar({
+      nome: dados.nome.trim(),
+      email: dados.email.trim(),
+      perfil: dados.perfil,
+      senhaHash,
+    });
+  }
+
+  async atualizar(
+    id: number,
+    dados: UsuarioAtualizarDados,
+    quemAltera: UsuarioAutenticado,
+  ): Promise<Usuario> {
+    const atual = await this.buscar(id);
+    if (dados.email && dados.email.toLowerCase() !== atual.email) {
+      await this.garantirEmailLivre(dados.email);
+    }
+    const perdeAdmin =
+      atual.perfil === Perfil.ADMIN &&
+      atual.ativo &&
+      ((dados.perfil !== undefined && dados.perfil !== Perfil.ADMIN) || dados.ativo === false);
+    if (perdeAdmin) {
+      if (id === quemAltera.id) {
+        throw new RegraDeNegocioError(
+          'Você não pode remover o seu próprio acesso de administrador.',
+        );
+      }
+      await this.garantirOutroAdmin();
+    }
+    return this.usuarios.atualizar(id, dados);
+  }
+
+  async redefinirSenha(id: number, novaSenha: string): Promise<void> {
+    await this.buscar(id);
+    await this.usuarios.atualizarSenha(id, await this.hasher.gerarHash(novaSenha));
+  }
+
+  async desativar(id: number, quemAltera: UsuarioAutenticado): Promise<void> {
+    await this.atualizar(id, { ativo: false }, quemAltera);
+  }
+
+  private async garantirEmailLivre(email: string): Promise<void> {
+    if (await this.usuarios.buscarPorEmailComSenha(email.trim())) {
+      throw new ConflitoError('Já existe um usuário com este e-mail.');
+    }
+  }
+
+  private async garantirOutroAdmin(): Promise<void> {
+    if ((await this.usuarios.contarAdminsAtivos()) <= 1) {
+      throw new RegraDeNegocioError('O sistema precisa ter pelo menos um administrador ativo.');
+    }
+  }
+}

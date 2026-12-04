@@ -1,0 +1,23 @@
+# dependências e builds
+node_modules/
+dist/
+coverage/
+
+# variáveis de ambiente (senhas e segredos NUNCA vão para o Git)
+.env
+.env.*
+.env.docker
+!.env.example
+!.env.docker.example
+
+# banco local e backups (podem conter dados pessoais)
+backend/.pgdata/
+backend/backups/
+backups/
+
+# sistema / editores
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

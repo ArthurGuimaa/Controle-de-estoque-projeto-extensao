@@ -1,0 +1,152 @@
+// Schema do banco de dados do controle de estoque do ateliê de costura.
+// Relacionamentos principais:
+//   1:N  Categoria -> Material, Material -> Movimentacao, Usuario -> Movimentacao, Produto -> Encomenda
+//   N:N  Material <-> Fornecedor (tabela implícita "_MaterialFornecedor")
+//   N:N  Produto  <-> Material   (tabela explícita ProdutoMaterial = ficha técnica com a quantidade usada)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Perfil {
+  ADMIN
+  OPERADOR
+}
+
+enum UnidadeMedida {
+  METRO
+  CENTIMETRO
+  UNIDADE
+  CARRETEL
+  ROLO
+  PACOTE
+  GRAMA
+}
+
+enum TipoMovimentacao {
+  ENTRADA
+  SAIDA
+  AJUSTE
+}
+
+enum StatusEncomenda {
+  RECEBIDA
+  EM_PRODUCAO
+  PRONTA
+  ENTREGUE
+  CANCELADA
+}
+
+model Usuario {
+  id            Int            @id @default(autoincrement())
+  nome          String
+  email         String         @unique
+  senhaHash     String
+  perfil        Perfil         @default(OPERADOR)
+  ativo         Boolean        @default(true)
+  criadoEm      DateTime       @default(now())
+  atualizadoEm  DateTime       @updatedAt
+  movimentacoes Movimentacao[]
+}
+
+model Categoria {
+  id        Int        @id @default(autoincrement())
+  nome      String     @unique
+  descricao String?
+  materiais Material[]
+}
+
+model Fornecedor {
+  id          Int        @id @default(autoincrement())
+  nome        String
+  telefone    String?
+  email       String?
+  observacoes String?
+  materiais   Material[] @relation("MaterialFornecedor")
+}
+
+model Material {
+  id            Int               @id @default(autoincrement())
+  nome          String
+  descricao     String?
+  cor           String?
+  unidade       UnidadeMedida
+  quantidade    Decimal           @default(0) @db.Decimal(12, 3)
+  estoqueMinimo Decimal           @default(0) @db.Decimal(12, 3)
+  custoUnitario Decimal           @default(0) @db.Decimal(10, 2)
+  ativo         Boolean           @default(true)
+  criadoEm      DateTime          @default(now())
+  atualizadoEm  DateTime          @updatedAt
+  categoriaId   Int
+  categoria     Categoria         @relation(fields: [categoriaId], references: [id])
+  fornecedores  Fornecedor[]      @relation("MaterialFornecedor")
+  movimentacoes Movimentacao[]
+  produtos      ProdutoMaterial[]
+
+  @@index([nome])
+  @@index([categoriaId])
+}
+
+model Movimentacao {
+  id             Int              @id @default(autoincrement())
+  tipo           TipoMovimentacao
+  quantidade     Decimal          @db.Decimal(12, 3)
+  saldoAnterior  Decimal          @db.Decimal(12, 3)
+  saldoPosterior Decimal          @db.Decimal(12, 3)
+  motivo         String?
+  criadoEm       DateTime         @default(now())
+  materialId     Int
+  material       Material         @relation(fields: [materialId], references: [id])
+  usuarioId      Int
+  usuario        Usuario          @relation(fields: [usuarioId], references: [id])
+  produtoId      Int?
+  produto        Produto?         @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+
+  @@index([materialId, criadoEm])
+  @@index([tipo, criadoEm])
+}
+
+model Produto {
+  id             Int               @id @default(autoincrement())
+  nome           String
+  descricao      String?
+  preco          Decimal?          @db.Decimal(10, 2)
+  imagemUrl      String?
+  visivelPublico Boolean           @default(true)
+  criadoEm       DateTime          @default(now())
+  atualizadoEm   DateTime          @updatedAt
+  materiais      ProdutoMaterial[]
+  encomendas     Encomenda[]
+  movimentacoes  Movimentacao[]
+}
+
+model ProdutoMaterial {
+  produtoId  Int
+  materialId Int
+  quantidade Decimal  @db.Decimal(12, 3)
+  produto    Produto  @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id])
+
+  @@id([produtoId, materialId])
+}
+
+model Encomenda {
+  id                Int             @id @default(autoincrement())
+  nomeCliente       String
+  telefone          String
+  descricao         String
+  status            StatusEncomenda @default(RECEBIDA)
+  consentimento     Boolean         @default(false)
+  observacaoInterna String?
+  criadoEm          DateTime        @default(now())
+  atualizadoEm      DateTime        @updatedAt
+  produtoId         Int?
+  produto           Produto?        @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}

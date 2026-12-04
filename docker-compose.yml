@@ -1,0 +1,49 @@
+# Sobe o sistema completo (banco + API + site) num computador com Docker.
+# Uso: copie .env.docker.example para .env.docker, ajuste as senhas e rode:
+#   docker compose --env-file .env.docker up -d --build
+# O site fica em http://localhost:8080
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: estoque_costura
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+      - ./backups:/backups
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d estoque_costura']
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/estoque_costura?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: 8h
+      CORS_ORIGIN: http://localhost:8080
+      PORT: 3333
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api
+        VITE_NOME_ATELIE: ${NOME_ATELIE:-Ateliê de Costura}
+        VITE_CONTATO_ATELIE: ${CONTATO_ATELIE:-}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '8080:80'
+
+volumes:
+  dados-postgres:
