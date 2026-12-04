@@ -60,8 +60,19 @@ export function criarContainer() {
   const encomendaService = new EncomendaService(encomendas, produtos);
   const relatorioService = new RelatorioService(relatorios);
 
+  /** Confere se o banco responde (usado pela rota /saude). */
+  const verificarBanco = async (): Promise<boolean> => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   return {
     authService,
+    verificarBanco,
     controllers: {
       auth: new AuthController(authService, usuarioService),
       usuarios: new UsuarioController(usuarioService),

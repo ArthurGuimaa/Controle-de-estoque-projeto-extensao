@@ -19,6 +19,11 @@ export class EncomendaController {
     res.status(201).json(await this.service.criarPublica(dados));
   };
 
+  consultarPublica = async (req: Request, res: Response) => {
+    const { id, telefone } = esquemas.validar(esquemas.consultaEncomenda, req.body);
+    res.json(await this.service.consultarPublica(id, telefone));
+  };
+
   atualizarStatus = async (req: Request, res: Response) => {
     const { id } = esquemas.validar(esquemas.paramId, req.params);
     const { status, observacaoInterna } = esquemas.validar(esquemas.encomendaStatus, req.body);

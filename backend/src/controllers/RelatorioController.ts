@@ -21,4 +21,9 @@ export class RelatorioController {
   encomendasPorStatus = async (_req: Request, res: Response) => {
     res.json(await this.service.encomendasPorStatus());
   };
+
+  encomendasPorMes = async (req: Request, res: Response) => {
+    const { meses } = esquemas.validar(esquemas.filtroMeses, req.query);
+    res.json(await this.service.encomendasPorMes(meses));
+  };
 }

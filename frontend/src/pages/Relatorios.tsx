@@ -1,10 +1,19 @@
 import { useState } from 'react';
-import type { Consumo, ValorEstoque } from '../api/tipos';
+import type { Consumo, EncomendasPorMes, ValorEstoque } from '../api/tipos';
 import { Alerta, CabecalhoPagina, Campo, Carregando } from '../components/ui';
 import { useRecurso } from '../hooks/useRecurso';
 import { formatarMoeda, formatarNumero, formatarQuantidade } from '../utils/formatar';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
+/** "2026-11-01" -> "nov." (ou "novembro de 2026" com ano). */
+function nomeMes(mes: string, completo = false): string {
+  const [ano, m] = mes.split('-').map(Number);
+  return new Date(ano, m - 1, 1).toLocaleDateString(
+    'pt-BR',
+    completo ? { month: 'long', year: 'numeric' } : { month: 'short' },
+  );
+}
+
 const diasAtras = (dias: number) =>
   new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
 
@@ -18,6 +27,8 @@ export function Relatorios() {
     fim: fim ? `${fim}T23:59:59` : undefined,
     limite: 15,
   });
+  const porMes = useRecurso<EncomendasPorMes>('/relatorios/encomendas-por-mes', { meses: 6 });
+  const maiorMes = Math.max(1, ...(porMes.dados?.itens.map((i) => i.recebidas) ?? []));
   const maiorValor = Math.max(1, ...(valor.dados?.categorias.map((c) => c.valorTotal) ?? []));
 
   return (
@@ -113,6 +124,51 @@ export function Relatorios() {
               </tr>
             </tfoot>
           </table>
+        )}
+      </section>
+      <section className="cartao">
+        <h2>Pedidos recebidos pela página pública</h2>
+        <p className="texto-suave">
+          Últimos 6 meses. Este número vai no Relatório de Extensão (cadastros feitos pelo público).
+        </p>
+        <Alerta>{porMes.erro}</Alerta>
+        {porMes.carregando && <Carregando />}
+        {porMes.dados && (
+          <>
+            <p className="destaque">{formatarNumero(porMes.dados.total)} pedido(s)</p>
+            <div className="grafico-meses" role="img" aria-label="Pedidos recebidos por mês">
+              {porMes.dados.itens.map((i) => (
+                <div key={i.mes} className="grafico-meses__coluna">
+                  <strong>{i.recebidas}</strong>
+                  <span
+                    className="grafico-meses__barra"
+                    style={{ height: `${(i.recebidas / maiorMes) * 100}%` }}
+                  />
+                  <span className="grafico-meses__rotulo">{nomeMes(i.mes)}</span>
+                </div>
+              ))}
+            </div>
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Mês</th>
+                  <th>Recebidos</th>
+                  <th>Entregues</th>
+                  <th>Cancelados</th>
+                </tr>
+              </thead>
+              <tbody>
+                {porMes.dados.itens.map((i) => (
+                  <tr key={i.mes}>
+                    <td data-rotulo="Mês">{nomeMes(i.mes, true)}</td>
+                    <td data-rotulo="Recebidos">{i.recebidas}</td>
+                    <td data-rotulo="Entregues">{i.entregues}</td>
+                    <td data-rotulo="Cancelados">{i.canceladas}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
         )}
       </section>
     </>

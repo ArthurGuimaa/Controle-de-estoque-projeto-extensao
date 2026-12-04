@@ -835,6 +835,108 @@ input[type='radio'] {
   margin: 0.35rem 0 0.6rem;
 }
 
+.publico__hero-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.passos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.passos > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border-radius: var(--raio);
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda);
+}
+
+.passos strong {
+  color: var(--cor-primaria);
+}
+
+.catalogo__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.catalogo__topo h2 {
+  margin: 0;
+}
+
+.catalogo__topo .busca {
+  flex: 0 1 340px;
+}
+
+.resultado-consulta {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  background: #faf6f3;
+  border: 1px solid var(--cor-borda);
+}
+
+.resultado-consulta p {
+  margin: 0.25rem 0;
+}
+
+.grafico-meses {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 0.75rem;
+  height: 180px;
+  margin-top: 1rem;
+}
+
+.grafico-meses__coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  height: 100%;
+  font-size: 0.85rem;
+}
+
+.grafico-meses__barra {
+  width: 100%;
+  max-width: 56px;
+  min-height: 2px;
+  border-radius: 6px 6px 0 0;
+  background: var(--cor-primaria);
+}
+
+.grafico-meses__rotulo {
+  color: var(--cor-suave);
+  text-transform: capitalize;
+}
+
+.ajuda h2 {
+  margin-top: 0;
+}
+
+.ajuda ol,
+.ajuda ul {
+  padding-left: 1.25rem;
+}
+
+.ajuda li {
+  margin-bottom: 0.4rem;
+}
+
 .texto-longo {
   max-width: 760px;
   margin: 0 auto;
@@ -965,6 +1067,31 @@ input[type='radio'] {
 
   .publico__hero h1 {
     font-size: 1.5rem;
+  }
+
+  .publico__topo {
+    flex-wrap: wrap;
+  }
+
+  .publico__topo nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .passos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .passos > div {
+    padding: 0.7rem;
+    font-size: 0.9rem;
+  }
+
+  .catalogo__topo .busca {
+    max-width: none;
   }
 }
 

@@ -18,6 +18,17 @@ export const TRANSICOES_STATUS: Record<StatusEncomenda, StatusEncomenda[]> = {
   CANCELADA: [],
 };
 
+/** O que a página pública mostra ao cliente que consulta o próprio pedido. */
+export interface ConsultaPublicaEncomenda {
+  id: number;
+  status: StatusEncomenda;
+  criadoEm: Date;
+  produto: string | null;
+}
+
+/** "(62) 99999-0000" e "62999990000" são o mesmo telefone. */
+const somenteDigitos = (telefone: string) => telefone.replace(/\D/g, '');
+
 export class EncomendaService {
   constructor(
     private readonly encomendas: IEncomendaRepository,
@@ -49,6 +60,24 @@ export class EncomendaService {
     const encomenda = await this.encomendas.criar(dados);
     // a resposta pública não devolve dados pessoais
     return { id: encomenda.id, status: encomenda.status };
+  }
+
+  /**
+   * Cliente acompanha o pedido pela página pública usando o número do pedido e o telefone.
+   * Só devolve a situação (nada de nome, telefone ou observações internas).
+   * Pedido inexistente e telefone errado dão a mesma resposta, para não revelar quais números existem.
+   */
+  async consultarPublica(id: number, telefone: string): Promise<ConsultaPublicaEncomenda> {
+    const encomenda = await this.encomendas.buscarPorId(id);
+    if (!encomenda || somenteDigitos(encomenda.telefone) !== somenteDigitos(telefone)) {
+      throw new NaoEncontradoError('Pedido', id);
+    }
+    return {
+      id: encomenda.id,
+      status: encomenda.status,
+      criadoEm: encomenda.criadoEm,
+      produto: encomenda.produto?.nome ?? null,
+    };
   }
 
   async atualizarStatus(

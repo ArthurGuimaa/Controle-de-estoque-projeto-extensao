@@ -186,6 +186,18 @@ export const encomendaPublica = z.object({
   }),
 });
 
+export const consultaEncomenda = z.object({
+  id: z.coerce
+    .number({ error: 'Informe o número do pedido.' })
+    .int('Informe o número do pedido.')
+    .positive('Informe o número do pedido.'),
+  telefone: z
+    .string({ error: 'Informe o telefone usado no pedido.' })
+    .trim()
+    .min(8, 'Informe o telefone usado no pedido.')
+    .max(20),
+});
+
 export const encomendaStatus = z.object({
   status: z.enum(StatusEncomenda),
   observacaoInterna: textoOpcional(500),
@@ -200,4 +212,8 @@ export const filtroConsumo = z.object({
   inicio: z.coerce.date().optional(),
   fim: z.coerce.date().optional(),
   limite: z.coerce.number().int().min(1).max(50).default(10),
+});
+
+export const filtroMeses = z.object({
+  meses: z.coerce.number().int().min(1).max(24).default(6),
 });

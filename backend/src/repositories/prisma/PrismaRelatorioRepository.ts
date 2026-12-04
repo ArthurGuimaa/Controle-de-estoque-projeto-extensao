@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type {
   ConsumoMaterial,
   ContagemPorStatus,
+  EncomendasNoMes,
   IRelatorioRepository,
   ResumoEstoque,
   ValorPorCategoria,
@@ -99,5 +100,26 @@ export class PrismaRelatorioRepository implements IRelatorioRepository {
       _count: { _all: true },
     });
     return grupos.map((g) => ({ status: g.status, total: g._count._all }));
+  }
+
+  /** Pedidos recebidos pela página pública, agrupados por mês (COUNT com GROUP BY). */
+  async encomendasPorMes(desde: Date): Promise<EncomendasNoMes[]> {
+    const linhas = await this.db.$queryRaw<
+      { mes: Date; recebidas: bigint; entregues: bigint; canceladas: bigint }[]
+    >`
+      SELECT date_trunc('month', "criadoEm") AS "mes",
+             COUNT(*) AS "recebidas",
+             COUNT(*) FILTER (WHERE status = 'ENTREGUE') AS "entregues",
+             COUNT(*) FILTER (WHERE status = 'CANCELADA') AS "canceladas"
+        FROM "Encomenda"
+       WHERE "criadoEm" >= ${desde}
+       GROUP BY 1
+       ORDER BY 1`;
+    return linhas.map((l) => ({
+      mes: l.mes.toISOString().slice(0, 10),
+      recebidas: Number(l.recebidas),
+      entregues: Number(l.entregues),
+      canceladas: Number(l.canceladas),
+    }));
   }
 }

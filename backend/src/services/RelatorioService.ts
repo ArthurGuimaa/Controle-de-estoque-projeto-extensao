@@ -34,4 +34,24 @@ export class RelatorioService {
       total: contagens.find((c) => c.status === status)?.total ?? 0,
     }));
   }
+
+  /**
+   * Pedidos recebidos pela página pública nos últimos meses (inclui meses sem pedido).
+   * Alimenta o indicador "cadastros feitos pelo público" do Relatório de Extensão.
+   */
+  async encomendasPorMes(meses = 6) {
+    const hoje = new Date();
+    const inicio = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() - (meses - 1), 1));
+    const linhas = await this.relatorios.encomendasPorMes(inicio);
+    const itens = Array.from({ length: meses }, (_, i) => {
+      const mes = new Date(Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth() + i, 1))
+        .toISOString()
+        .slice(0, 10);
+      return (
+        linhas.find((l) => l.mes === mes) ?? { mes, recebidas: 0, entregues: 0, canceladas: 0 }
+      );
+    });
+    const total = itens.reduce((soma, i) => soma + i.recebidas, 0);
+    return { total, itens };
+  }
 }

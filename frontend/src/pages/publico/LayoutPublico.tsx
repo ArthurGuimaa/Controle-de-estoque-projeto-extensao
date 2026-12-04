@@ -10,6 +10,7 @@ export function LayoutPublico() {
         </Link>
         <nav>
           <a href="/#encomenda">Fazer pedido</a>
+          <a href="/#acompanhar">Acompanhar pedido</a>
           <Link to="/login" className="link-suave">
             Área interna
           </Link>

@@ -280,35 +280,162 @@ const produtos = [
     ],
   },
   {
+    nome: 'Calça jeans sob medida',
+    descricao: 'Calça jeans reta ou skinny, com zíper de metal e acabamento em overloque.',
+    preco: 179.9,
+    visivelPublico: true,
+    ficha: [
+      ['Jeans 12 oz', 'Azul escuro', 1.3],
+      ['Zíper metal 18 cm', 'Ouro velho', 1],
+      ['Linha de costura 100% poliéster', 'Preta', 0.5],
+      ['Linha para overloque', 'Cru', 0.3],
+      ['Sacola kraft média', undefined, 1],
+    ],
+  },
+  {
+    nome: 'Calça pantalona de linho',
+    descricao: 'Calça ampla e fresca em linho misto, com cós de elástico.',
+    preco: 169.9,
+    visivelPublico: true,
+    ficha: [
+      ['Linho misto', 'Areia', 1.8],
+      ['Elástico chato 30 mm', 'Branco', 0.8],
+      ['Linha para overloque', 'Cru', 0.3],
+      ['Sacola kraft média', undefined, 1],
+    ],
+  },
+  {
+    nome: 'Vestido de festa com forro',
+    descricao: 'Vestido longo ou midi com forro de cetim, feito a partir das suas medidas.',
+    preco: 289.9,
+    visivelPublico: true,
+    ficha: [
+      ['Tricoline estampada floral', 'Floral azul', 3],
+      ['Tecido para forro (cetim)', 'Preto', 2.5],
+      ['Zíper invisível 40 cm', 'Preto', 1],
+      ['Linha de costura 100% poliéster', 'Preta', 0.5],
+      ['Sacola kraft média', undefined, 1],
+    ],
+  },
+  {
+    nome: 'Blusa de tricoline com viés',
+    descricao: 'Blusa leve de tricoline com acabamento em viés de algodão.',
+    preco: 99.9,
+    visivelPublico: true,
+    ficha: [
+      ['Tricoline lisa', 'Branco', 1.2],
+      ['Viés de algodão', 'Azul marinho', 0.2],
+      ['Linha de costura 100% poliéster', 'Branca', 0.3],
+      ['Sacola kraft média', undefined, 1],
+    ],
+  },
+  {
+    nome: 'Shorts de linho',
+    descricao: 'Shorts confortável em linho misto, com elástico no cós.',
+    preco: 89.9,
+    visivelPublico: true,
+    ficha: [
+      ['Linho misto', 'Areia', 0.8],
+      ['Elástico chato 30 mm', 'Branco', 0.7],
+      ['Linha para overloque', 'Cru', 0.2],
+    ],
+  },
+  {
+    nome: 'Jaleco profissional',
+    descricao: 'Jaleco de tricoline com bolsos e botões, ideal para saúde e estética.',
+    preco: 159.9,
+    visivelPublico: true,
+    ficha: [
+      ['Tricoline lisa', 'Branco', 1.8],
+      ['Botão de madeira 15 mm', undefined, 5],
+      ['Linha de costura 100% poliéster', 'Branca', 0.5],
+      ['Sacola kraft média', undefined, 1],
+    ],
+  },
+  {
+    nome: 'Avental de cozinha',
+    descricao: 'Avental estampado com bolso frontal e amarração em viés.',
+    preco: 59.9,
+    visivelPublico: true,
+    ficha: [
+      ['Tricoline estampada floral', 'Floral azul', 0.9],
+      ['Viés de algodão', 'Azul marinho', 0.25],
+      ['Linha de costura 100% poliéster', 'Branca', 0.2],
+    ],
+  },
+  {
+    nome: 'Ecobag de tecido',
+    descricao: 'Sacola reutilizável estampada, com alças reforçadas.',
+    preco: 39.9,
+    visivelPublico: true,
+    ficha: [
+      ['Tricoline estampada floral', 'Floral azul', 0.6],
+      ['Viés de algodão', 'Azul marinho', 0.1],
+      ['Linha de costura 100% poliéster', 'Branca', 0.2],
+    ],
+  },
+  {
+    nome: 'Barra de calça',
+    descricao: 'Barra simples ou italiana, com ou sem a barra original do jeans.',
+    preco: 20,
+    visivelPublico: true,
+    ficha: [],
+  },
+  {
+    nome: 'Troca de zíper',
+    descricao: 'Troca de zíper em calças, saias, vestidos e jaquetas.',
+    preco: 30,
+    visivelPublico: true,
+    ficha: [],
+  },
+  {
+    nome: 'Ajuste de roupa',
+    descricao: 'Apertar ou soltar cintura, laterais, mangas e comprimento.',
+    preco: 30,
+    visivelPublico: true,
+    ficha: [],
+  },
+  {
     nome: 'Ajustes e consertos',
-    descricao: 'Barras, ajustes de cintura, troca de zíper e outros reparos. Orçamento na hora.',
+    descricao: 'Outros reparos: rasgos, botões, forros e remendos. Orçamento na hora.',
+    preco: null,
+    visivelPublico: true,
+    ficha: [],
+  },
+  {
+    nome: 'Peça exclusiva (modelo próprio)',
+    descricao: 'Traga uma foto ou ideia e criamos a peça do seu jeito. Sob orçamento.',
     preco: null,
     visivelPublico: true,
     ficha: [],
   },
 ] as const;
 
+/** Pedidos fictícios espalhados nos últimos meses (para o relatório de pedidos por mês). */
 const encomendas = [
   {
-    nomeCliente: 'Cliente Exemplo A',
-    telefone: '(62) 90000-0001',
-    descricao: 'Vestido midi floral, tamanho M, para o fim do mês.',
-    status: 'EM_PRODUCAO',
-    produto: 'Vestido midi floral',
+    nomeCliente: 'Cliente Exemplo F',
+    telefone: '(62) 90000-0006',
+    descricao: 'Jaleco branco tamanho G com bordado do nome.',
+    status: 'ENTREGUE',
+    produto: 'Jaleco profissional',
+    diasAtras: 95,
   },
   {
-    nomeCliente: 'Cliente Exemplo B',
-    telefone: '(62) 90000-0002',
-    descricao: 'Duas camisas brancas de manga longa.',
-    status: 'RECEBIDA',
-    produto: 'Camisa de tricoline sob medida',
+    nomeCliente: 'Cliente Exemplo G',
+    telefone: '(62) 90000-0007',
+    descricao: 'Três aventais para presente.',
+    status: 'ENTREGUE',
+    produto: 'Avental de cozinha',
+    diasAtras: 70,
   },
   {
-    nomeCliente: 'Cliente Exemplo C',
-    telefone: '(62) 90000-0003',
-    descricao: 'Barra de duas calças jeans.',
-    status: 'PRONTA',
-    produto: 'Ajustes e consertos',
+    nomeCliente: 'Cliente Exemplo H',
+    telefone: '(62) 90000-0008',
+    descricao: 'Ajustar a cintura de um vestido de festa.',
+    status: 'ENTREGUE',
+    produto: 'Ajuste de roupa',
+    diasAtras: 52,
   },
   {
     nomeCliente: 'Cliente Exemplo D',
@@ -316,13 +443,39 @@ const encomendas = [
     descricao: 'Saia de linho tamanho P.',
     status: 'ENTREGUE',
     produto: 'Saia com cós de elástico',
+    diasAtras: 34,
   },
   {
     nomeCliente: 'Cliente Exemplo E',
     telefone: '(62) 90000-0005',
     descricao: 'Troca de zíper de jaqueta.',
     status: 'CANCELADA',
-    produto: null,
+    produto: 'Troca de zíper',
+    diasAtras: 20,
+  },
+  {
+    nomeCliente: 'Cliente Exemplo C',
+    telefone: '(62) 90000-0003',
+    descricao: 'Barra de duas calças jeans.',
+    status: 'PRONTA',
+    produto: 'Barra de calça',
+    diasAtras: 9,
+  },
+  {
+    nomeCliente: 'Cliente Exemplo A',
+    telefone: '(62) 90000-0001',
+    descricao: 'Vestido midi floral, tamanho M, para o fim do mês.',
+    status: 'EM_PRODUCAO',
+    produto: 'Vestido midi floral',
+    diasAtras: 6,
+  },
+  {
+    nomeCliente: 'Cliente Exemplo B',
+    telefone: '(62) 90000-0002',
+    descricao: 'Duas camisas brancas de manga longa.',
+    status: 'RECEBIDA',
+    produto: 'Camisa de tricoline sob medida',
+    diasAtras: 1,
   },
 ] as const;
 
@@ -423,7 +576,7 @@ async function main() {
     });
     idProduto.set(p.nome, produto.id);
   }
-  for (const [i, e] of encomendas.entries()) {
+  for (const e of encomendas) {
     await prisma.encomenda.create({
       data: {
         nomeCliente: e.nomeCliente,
@@ -432,7 +585,7 @@ async function main() {
         status: e.status,
         consentimento: true,
         produtoId: e.produto ? idProduto.get(e.produto) : null,
-        criadoEm: new Date(Date.now() - (encomendas.length - i) * 3 * DIA),
+        criadoEm: new Date(Date.now() - e.diasAtras * DIA),
       },
     });
   }

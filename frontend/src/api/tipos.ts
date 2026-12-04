@@ -134,3 +134,16 @@ export interface Consumo {
     custoEstimado: number;
   }[];
 }
+
+export interface EncomendasPorMes {
+  total: number;
+  itens: { mes: string; recebidas: number; entregues: number; canceladas: number }[];
+}
+
+/** O que o cliente vê ao acompanhar o pedido pela página pública (sem dados pessoais). */
+export interface ConsultaEncomenda {
+  id: number;
+  status: StatusEncomenda;
+  criadoEm: string;
+  produto: string | null;
+}

@@ -47,6 +47,26 @@ describe('EncomendaService', () => {
     expect(entregue.observacaoInterna).toBe('Retirou no ateliê');
   });
 
+  it('deixa o cliente consultar o pedido com número e telefone, sem devolver dados pessoais', async () => {
+    const { id } = await service.criarPublica(pedido);
+    await service.atualizarStatus(id, 'EM_PRODUCAO');
+    // o telefone pode ser digitado com ou sem pontuação
+    const consulta = await service.consultarPublica(id, '62900000000');
+    expect(consulta).toMatchObject({ id, status: 'EM_PRODUCAO', produto: null });
+    expect(consulta).not.toHaveProperty('nomeCliente');
+    expect(consulta).not.toHaveProperty('telefone');
+  });
+
+  it('não revela o pedido se o telefone não confere ou o número não existe', async () => {
+    const { id } = await service.criarPublica(pedido);
+    await expect(service.consultarPublica(id, '(62) 91111-1111')).rejects.toThrow(
+      NaoEncontradoError,
+    );
+    await expect(service.consultarPublica(999, pedido.telefone)).rejects.toThrow(
+      NaoEncontradoError,
+    );
+  });
+
   it('não permite pular etapas nem reabrir encomenda entregue ou cancelada', async () => {
     const { id } = await service.criarPublica(pedido);
     await expect(service.atualizarStatus(id, 'ENTREGUE')).rejects.toThrow(RegraDeNegocioError);

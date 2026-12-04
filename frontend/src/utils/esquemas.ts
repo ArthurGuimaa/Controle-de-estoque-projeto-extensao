@@ -159,3 +159,15 @@ export const esquemaEncomenda = z.object({
   produtoId: z.string().transform((v) => (v === '' ? null : Number(v))),
   consentimento: z.literal(true, { error: 'É preciso concordar com o aviso de privacidade.' }),
 });
+
+export const esquemaConsultaEncomenda = z.object({
+  id: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, 'Informe o número do pedido (só números).')
+    .transform(Number),
+  telefone: z
+    .string()
+    .trim()
+    .regex(/^[0-9()+\-\s]{8,20}$/, 'Informe o telefone usado no pedido.'),
+});

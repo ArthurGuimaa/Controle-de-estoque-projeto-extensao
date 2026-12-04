@@ -16,14 +16,18 @@ const limitar = (maximo: number, mensagem: string) =>
     message: { erro: mensagem },
   });
 
-export function criarRotas({ authService, controllers: c }: Container): Router {
+export function criarRotas({ authService, verificarBanco, controllers: c }: Container): Router {
   const api = Router();
   const logado = autenticar(authService);
   const todos = autorizar(ADMIN, OPERADOR);
   const admin = autorizar(ADMIN);
 
-  api.get('/saude', (_req, res) => {
-    res.json({ status: 'ok' });
+  // diz se a API e o banco estão no ar (útil para conferir a publicação)
+  api.get('/saude', async (_req, res) => {
+    const bancoOk = await verificarBanco();
+    res
+      .status(bancoOk ? 200 : 503)
+      .json({ status: bancoOk ? 'ok' : 'erro', banco: bancoOk ? 'ok' : 'indisponível' });
   });
 
   // ---------- parte pública (sem login) ----------
@@ -32,6 +36,11 @@ export function criarRotas({ authService, controllers: c }: Container): Router {
     '/publico/encomendas',
     limitar(10, 'Muitos pedidos enviados. Tente novamente mais tarde.'),
     c.encomendas.criarPublica,
+  );
+  api.post(
+    '/publico/encomendas/consulta',
+    limitar(30, 'Muitas consultas seguidas. Aguarde alguns minutos.'),
+    c.encomendas.consultarPublica,
   );
 
   // ---------- autenticação ----------
@@ -95,6 +104,7 @@ export function criarRotas({ authService, controllers: c }: Container): Router {
   api.get('/relatorios/encomendas-por-status', logado, todos, c.relatorios.encomendasPorStatus);
   api.get('/relatorios/valor-estoque', logado, admin, c.relatorios.valorEstoque);
   api.get('/relatorios/consumo', logado, admin, c.relatorios.consumo);
+  api.get('/relatorios/encomendas-por-mes', logado, admin, c.relatorios.encomendasPorMes);
 
   return api;
 }

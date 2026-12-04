@@ -190,11 +190,20 @@ export interface ContagemPorStatus {
   status: StatusEncomenda;
   total: number;
 }
+/** Pedidos feitos pela página pública em um mês (indicador do relatório de extensão). */
+export interface EncomendasNoMes {
+  /** primeiro dia do mês, ex.: 2026-11-01 */
+  mes: string;
+  recebidas: number;
+  entregues: number;
+  canceladas: number;
+}
 export interface IRelatorioRepository {
   resumo(desde: Date): Promise<ResumoEstoque>;
   valorEstoquePorCategoria(): Promise<ValorPorCategoria[]>;
   consumoPorMaterial(inicio: Date, fim: Date, limite: number): Promise<ConsumoMaterial[]>;
   encomendasPorStatus(): Promise<ContagemPorStatus[]>;
+  encomendasPorMes(desde: Date): Promise<EncomendasNoMes[]>;
 }
 
 // ---------- Transação ----------
