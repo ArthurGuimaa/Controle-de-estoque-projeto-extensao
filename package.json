@@ -1,0 +1,17 @@
+{
+  "name": "controle-estoque-atelie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Controle de estoque do ateliê de costura: sobe banco, API e site com um comando",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "instalar": "npm install --prefix backend && npm install --prefix frontend",
+    "test": "npm test --prefix backend && npm test --prefix frontend",
+    "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
+    "build": "npm run build --prefix backend && npm run build --prefix frontend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

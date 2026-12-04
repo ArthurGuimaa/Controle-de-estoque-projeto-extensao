@@ -46,6 +46,17 @@ function montarUrl(caminho: string, parametros?: Parametros): string {
   return `${BASE_URL}${caminho}${texto ? `?${texto}` : ''}`;
 }
 
+/** Mensagem quando a resposta não traz o campo "erro" (ex.: a API nem chegou a responder). */
+function mensagemPadrao(status: number): string {
+  if (status >= 500)
+    return (
+      'O servidor não está respondendo agora. Tente de novo em instantes. ' +
+      '(Se você estiver rodando o sistema no computador, use "npm run dev" na pasta do projeto.)'
+    );
+  if (status === 404) return 'Não encontrado.';
+  return 'Erro inesperado.';
+}
+
 async function requisicao<T>(
   metodo: string,
   caminho: string,
@@ -71,7 +82,11 @@ async function requisicao<T>(
   const dados = await resposta.json().catch(() => ({}));
   if (!resposta.ok) {
     if (resposta.status === 401 && token) aoExpirarSessao();
-    throw new ApiError(dados.erro ?? 'Erro inesperado.', resposta.status, dados.detalhes);
+    throw new ApiError(
+      dados.erro ?? mensagemPadrao(resposta.status),
+      resposta.status,
+      dados.detalhes,
+    );
   }
   return dados as T;
 }
