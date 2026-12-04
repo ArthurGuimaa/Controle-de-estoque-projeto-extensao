@@ -33,14 +33,19 @@ Projeto de Extensão da disciplina **Programação Orientada a Objetos III** (En
 - Aviso de **estoque baixo** (material no mínimo ou abaixo dele).
 - **Produtos** com **ficha técnica** (materiais usados em uma peça). Ao registrar a produção de N peças, o sistema dá baixa em todos os materiais **numa única transação**: se faltar um, nada é baixado.
 - **Encomendas** recebidas pela página pública, com fluxo de situação: Recebida → Em produção → Pronta → Entregue (ou Cancelada).
-- **Relatórios**: dinheiro parado no estoque por categoria e materiais mais usados no período (com custo estimado).
+- **Relatórios**: dinheiro parado no estoque por categoria, materiais mais usados no período (com custo estimado) e **pedidos recebidos pela página pública por mês** (indicador do Relatório de Extensão).
 - **Usuários** com dois perfis: **Administrador(a)** e **Operador(a)**.
 - Listagens com **busca e paginação**; layout que funciona no **celular**.
 
 **Página pública (sem login)**
 
-- Catálogo de peças e serviços do ateliê.
-- Formulário de **encomenda** com **aviso de privacidade (LGPD)** e aceite obrigatório.
+- Catálogo de peças e serviços do ateliê, com **busca** e paginação.
+- Formulário de **encomenda** com lista de **modelos/serviços** (com preço) e **aviso de privacidade (LGPD)** com aceite obrigatório.
+- **Acompanhar meu pedido**: o cliente informa o número do pedido e o telefone e vê só a situação (sem dados pessoais).
+
+**Ajuda**
+
+- Página **Ajuda** na área interna com o manual do usuário (dá para imprimir para a oficina de capacitação).
 
 ## Tecnologias
 
@@ -94,13 +99,32 @@ Projeto de Extensão da disciplina **Programação Orientada a Objetos III** (En
 ### Pré-requisitos
 
 - **Node.js 20 ou mais novo** ([nodejs.org](https://nodejs.org)). Confira com `node -v`.
-- Não é preciso instalar o PostgreSQL: o projeto tem um comando que sobe um **PostgreSQL local embutido** (`npm run db:local`). Se preferir, dá para usar um PostgreSQL próprio ou o Docker (veja [Publicação](#publicação)).
+- Não é preciso instalar o PostgreSQL: o projeto sobe um **PostgreSQL local embutido** sozinho.
 
-Você vai usar **3 terminais** (banco, API e site). Os comandos abaixo são para o PowerShell, a partir da pasta do projeto.
+### Jeito fácil: um comando só
 
-### 1) Banco de dados e API (back-end)
+Na pasta do projeto (a que tem este README), rode:
 
-Terminal 1, instale as dependências e crie o `.env`:
+```powershell
+npm run dev
+```
+
+Esse comando faz tudo, em **um terminal**:
+
+1. cria os arquivos `backend/.env` e `frontend/.env` a partir dos exemplos (com um `JWT_SECRET` aleatório);
+2. instala as dependências na primeira vez;
+3. liga o banco local (porta 5433), aplica as migrations e, se o banco estiver vazio, coloca os dados fictícios;
+4. sobe a API (`http://localhost:3333/api`) e o site.
+
+Quando aparecer **"Tudo pronto!"**, abra **http://localhost:5173**. Para parar, pressione `Ctrl + C` e espere o banco desligar.
+
+> ⚠️ Se aparecer **"O banco de dados não está respondendo"** ou **"O servidor não está respondendo"** no site, é porque a API ou o banco não estão ligados. Pare tudo e rode de novo `npm run dev` na pasta do projeto.
+
+### Jeito manual (3 terminais)
+
+Útil para entender as partes ou usar um PostgreSQL próprio.
+
+Terminal 1 (pasta `backend`): instale, crie o `.env` (troque o `JWT_SECRET`) e suba o banco **deixando o terminal aberto**:
 
 ```powershell
 cd backend
@@ -114,13 +138,11 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Abra o `backend/.env` e troque pelo menos o `JWT_SECRET` (qualquer texto longo e aleatório). Depois suba o banco local **e deixe este terminal aberto**:
-
 ```powershell
 npm run db:local
 ```
 
-Terminal 2 (também na pasta `backend`), crie as tabelas, coloque os dados de exemplo e suba a API:
+Terminal 2 (pasta `backend`): tabelas, dados de exemplo e API:
 
 ```powershell
 npx prisma migrate deploy
@@ -134,13 +156,9 @@ npm run db:seed
 npm run dev
 ```
 
-A API fica em `http://localhost:3333/api` (teste em `http://localhost:3333/api/saude`).
-
 > Usando um PostgreSQL próprio? Pule o `npm run db:local` e coloque o endereço dele no `DATABASE_URL` do `.env`.
 
-### 2) Site (front-end)
-
-Terminal 3:
+Terminal 3 (pasta `frontend`):
 
 ```powershell
 cd frontend
@@ -196,6 +214,8 @@ Back-end (`cd backend`):
 
 Front-end (`cd frontend`): `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run format`.
 
+Na pasta do projeto: `npm run dev` (sobe tudo), `npm test` (testes das duas partes), `npm run lint` e `npm run build`.
+
 ---
 
 ## Manual do usuário
@@ -221,13 +241,13 @@ Front-end (`cd frontend`): `npm run dev`, `npm run build`, `npm test`, `npm run 
 3. **Terminei peças de um modelo** → *Produtos* → **Registrar produção** → informe quantas peças. A baixa de todos os materiais da ficha técnica é feita de uma vez.
 4. **Contei a prateleira e o número não bate** (só administrador) → no material, escolha **Ajuste**, informe o saldo contado e o motivo.
 5. **O que preciso comprar?** → o *Painel* mostra os materiais em estoque baixo. Em *Materiais*, marque **Só estoque baixo**.
-6. **Chegou um pedido pelo site** → *Encomendas* → **Atualizar** para mudar a situação e anotar uma observação interna.
+6. **Chegou um pedido pelo site** → *Encomendas* → **Atualizar** para mudar a situação e anotar uma observação interna. O cliente acompanha essa situação em **Acompanhar meu pedido**, na página pública.
 7. **Novo modelo** (administrador) → *Produtos* → **+ Novo produto** → preencha os dados e monte a **ficha técnica** (materiais usados em UMA peça). Desmarque "Mostrar na página pública" se não quiser exibir no site.
 8. **Nova funcionária** (administrador) → *Usuários* → **+ Novo usuário** com uma senha provisória. Ela troca a senha em *Minha conta*.
 
 ### Página pública
 
-O endereço principal do site (ex.: `http://localhost:5173/`) é a página que o ateliê pode divulgar: mostra o catálogo e o formulário de pedidos. O botão **Área interna** leva para o login.
+O endereço principal do site (ex.: `http://localhost:5173/`) é a página que o ateliê pode divulgar: mostra o catálogo, o formulário de pedidos (com a lista de todos os modelos e serviços do catálogo) e a consulta do pedido. O botão **Área interna** leva para o login.
 
 ---
 
@@ -288,6 +308,8 @@ Base: `/api`. Rotas internas exigem o cabeçalho `Authorization: Bearer <token>`
 | --- | --- | --- |
 | `GET /publico/produtos` | público | Catálogo (só produtos visíveis) |
 | `POST /publico/encomendas` | público | Novo pedido (exige `consentimento: true`) |
+| `POST /publico/encomendas/consulta` | público | Cliente consulta a situação (`id` + `telefone`); não devolve dados pessoais |
+| `GET /saude` | público | Diz se a API e o banco estão no ar |
 | `POST /auth/login` | público | Login, devolve o token |
 | `GET /auth/eu` · `PATCH /auth/senha` | logado | Dados do usuário · trocar a própria senha |
 | `GET /materiais?busca=&pagina=&porPagina=&categoriaId=&abaixoDoMinimo=` | logado | Lista paginada |
@@ -299,7 +321,7 @@ Base: `/api`. Rotas internas exigem o cabeçalho `Authorization: Bearer <token>`
 | `DELETE /encomendas/:id` | admin | Apagar pedido e dados pessoais |
 | `GET/POST/PUT/DELETE /categorias`, `/fornecedores` | leitura: logado · escrita: admin | Cadastros auxiliares |
 | `GET /relatorios/resumo`, `/relatorios/encomendas-por-status` | logado | Números do painel |
-| `GET /relatorios/valor-estoque`, `/relatorios/consumo?inicio=&fim=` | admin | Relatórios gerenciais |
+| `GET /relatorios/valor-estoque`, `/relatorios/consumo?inicio=&fim=`, `/relatorios/encomendas-por-mes?meses=` | admin | Relatórios gerenciais |
 | `GET/POST/PUT/DELETE /usuarios`, `PATCH /usuarios/:id/senha` | admin | Gestão de usuários |
 
 Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
@@ -322,7 +344,7 @@ Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
 | Relacionamento **1:N** e **N:N** | 1:N `Categoria→Material`, `Material→Movimentacao`...; N:N `Material↔Fornecedor` e `Produto↔Material` (ficha técnica) |
 | **Migrations** versionadas e **seed** | `backend/prisma/migrations/`, `backend/prisma/seed.ts` |
 | **Transação** | `PrismaUnitOfWork` + `ProdutoService.registrarProducao`, `MovimentacaoService.registrar`, `MaterialService.criar` |
-| **Agregação** com relatório útil | `PrismaRelatorioRepository`: `groupBy` + `_sum`/`_count` (consumo, encomendas por status), `count`, e `SUM(quantidade × custo)` (valor do estoque) |
+| **Agregação** com relatório útil | `PrismaRelatorioRepository`: `groupBy` + `_sum`/`_count` (consumo, encomendas por status), `count`, `SUM(quantidade × custo)` (valor do estoque) e `COUNT ... GROUP BY mês` (pedidos do público por mês) |
 | React: componentes funcionais tipados, `useState`, `useEffect`, **hooks próprios** | `frontend/src/hooks/*` |
 | Rotas com **React Router** | `frontend/src/App.tsx` |
 | Formulários com validação e mensagens de erro | `useFormulario` + esquemas Zod; erros da API aparecem por campo |
@@ -330,11 +352,12 @@ Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
 | Layout para **celular** | `frontend/src/styles.css` (menu hambúrguer, tabelas viram cartões) |
 | Login com **senha em hash** | bcrypt em `backend/src/infra/seguranca.ts` |
 | **Dois perfis** com permissões diferentes | `ADMIN` e `OPERADOR` (`routes/index.ts` e regra do ajuste em `AjusteEstoque.permitidaPara`) |
-| Parte **pública sem login** | `/` e `/privacidade` no front; `/api/publico/*` na API |
+| Parte **pública sem login** | `/` (catálogo, pedido e acompanhamento do pedido) e `/privacidade` no front; `/api/publico/*` na API |
 | **Testes automatizados** das regras de negócio | `backend/tests/*.test.ts` (Vitest) e `frontend/src/utils/esquemas.test.ts` |
 | **ESLint e Prettier** | `eslint.config.js` e `.prettierrc` nas duas pastas |
 | Publicação (Docker ou nuvem gratuita) e **backup** | `docker-compose.yml`, `Dockerfile`s, `backend/scripts/backup.ts`, `scripts/backup-docker.*` |
 | **LGPD**: só dados necessários, aviso de privacidade, nada sensível no Git | Formulário público pede só nome e telefone, com aceite obrigatório; `.env` e backups no `.gitignore`; seed fictício |
+| Manual do usuário | Seção acima e página **Ajuda** (`frontend/src/pages/Ajuda.tsx`) |
 | Diagrama de classes | [`docs/diagrama-de-classes.md`](docs/diagrama-de-classes.md) |
 
 

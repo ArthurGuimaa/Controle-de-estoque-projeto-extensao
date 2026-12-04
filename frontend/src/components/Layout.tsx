@@ -56,6 +56,9 @@ export function Layout() {
         <NavLink to="/minha-conta" onClick={fechar}>
           Minha conta
         </NavLink>
+        <NavLink to="/ajuda" onClick={fechar}>
+          Ajuda
+        </NavLink>
         <a href="/" target="_blank" rel="noreferrer">
           Ver página pública ↗
         </a>

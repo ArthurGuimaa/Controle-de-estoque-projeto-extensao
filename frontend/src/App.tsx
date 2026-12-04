@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { RotaProtegida } from './components/RotaProtegida';
 import { AuthProvider } from './contexts/AuthContext';
+import { Ajuda } from './pages/Ajuda';
 import { Categorias } from './pages/Categorias';
 import { Encomendas } from './pages/Encomendas';
 import { Fornecedores } from './pages/Fornecedores';
@@ -60,6 +61,7 @@ export function App() {
             <Route path="/relatorios" element={somenteAdmin(<Relatorios />)} />
             <Route path="/usuarios" element={somenteAdmin(<Usuarios />)} />
             <Route path="/minha-conta" element={<MinhaConta />} />
+            <Route path="/ajuda" element={<Ajuda />} />
             <Route path="/admin" element={<Navigate to="/painel" replace />} />
             <Route path="*" element={<NaoEncontrado />} />
           </Route>
