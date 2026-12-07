@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { usuarioLogado } from '../middlewares/autenticacao.js';
 import type { EncomendaService } from '../services/EncomendaService.js';
 import * as esquemas from '../validators/esquemas.js';
 
@@ -14,14 +15,16 @@ export class EncomendaController {
     res.json(await this.service.buscar(id));
   };
 
-  criarPublica = async (req: Request, res: Response) => {
-    const dados = esquemas.validar(esquemas.encomendaPublica, req.body);
-    res.status(201).json(await this.service.criarPublica(dados));
+  /** Cliente logado faz um pedido pela vitrine. */
+  criarDoCliente = async (req: Request, res: Response) => {
+    const dados = esquemas.validar(esquemas.encomendaCliente, req.body);
+    res.status(201).json(await this.service.criarDoCliente(usuarioLogado(req).id, dados));
   };
 
-  consultarPublica = async (req: Request, res: Response) => {
-    const { id, telefone } = esquemas.validar(esquemas.consultaEncomenda, req.body);
-    res.json(await this.service.consultarPublica(id, telefone));
+  /** Cliente logado vê os próprios pedidos. */
+  listarDoCliente = async (req: Request, res: Response) => {
+    const filtro = esquemas.validar(esquemas.paginacao, req.query);
+    res.json(await this.service.listarDoCliente(usuarioLogado(req).id, filtro));
   };
 
   atualizarStatus = async (req: Request, res: Response) => {

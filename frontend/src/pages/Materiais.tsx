@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { Categoria, Material, Pagina } from '../api/tipos';
-import { Alerta, CabecalhoPagina, CampoBusca, Carregando, Paginacao } from '../components/ui';
+import { Alerta, CabecalhoPagina, CampoBusca, EsqueletoLista, Paginacao } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useListaPaginada } from '../hooks/useListaPaginada';
 import { useRecurso } from '../hooks/useRecurso';
 import { formatarMoeda, formatarQuantidade } from '../utils/formatar';
+import { useConfirmacao } from '../hooks/useConfirmacao';
 
 export function Materiais() {
+  const { confirmar, dialogo } = useConfirmacao();
   const { temPerfil } = useAuth();
   const ehAdmin = temPerfil('ADMIN');
   const [parametros, setParametros] = useSearchParams();
@@ -23,8 +25,13 @@ export function Materiais() {
   });
 
   async function excluir(material: Material) {
-    if (!confirm(`Excluir o material "${material.nome}"? O histórico de movimentações é mantido.`))
-      return;
+    const ok = await confirmar({
+      titulo: 'Excluir material',
+      mensagem: `Excluir o material "${material.nome}"? O histórico de movimentações é mantido.`,
+      textoConfirmar: 'Excluir',
+      perigo: true,
+    });
+    if (!ok) return;
     try {
       await api.delete(`/materiais/${material.id}`);
       lista.recarregar();
@@ -72,9 +79,13 @@ export function Materiais() {
       </div>
 
       <Alerta>{lista.erro ?? erroAcao}</Alerta>
-      {lista.carregando && <Carregando />}
+      {lista.carregando && lista.itens.length === 0 && <EsqueletoLista />}
 
-      <table className="tabela">
+      <table
+        className="tabela"
+        aria-busy={lista.carregando}
+        hidden={lista.carregando && lista.itens.length === 0}
+      >
         <thead>
           <tr>
             <th>Material</th>
@@ -102,7 +113,7 @@ export function Materiais() {
               <td data-rotulo="Mínimo">{formatarQuantidade(m.estoqueMinimo, m.unidade)}</td>
               <td data-rotulo="Custo unit.">{formatarMoeda(m.custoUnitario)}</td>
               <td className="acoes">
-                <Link to={`/materiais/${m.id}`} className="botao botao--pequeno">
+                <Link to={`/materiais/${m.id}`} className="botao botao--secundario botao--pequeno">
                   Movimentar
                 </Link>
                 {ehAdmin && (
@@ -136,6 +147,7 @@ export function Materiais() {
         total={lista.total}
         aoMudar={lista.setPagina}
       />
+      {dialogo}
     </>
   );
 }

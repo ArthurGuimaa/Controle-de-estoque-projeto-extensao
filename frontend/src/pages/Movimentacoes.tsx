@@ -7,7 +7,7 @@ import {
   Alerta,
   CabecalhoPagina,
   CampoBusca,
-  Carregando,
+  EsqueletoLista,
   Modal,
   Paginacao,
 } from '../components/ui';
@@ -47,7 +47,11 @@ export function Movimentacoes() {
         </select>
       </div>
       <Alerta>{lista.erro}</Alerta>
-      {lista.carregando ? <Carregando /> : <TabelaMovimentacoes itens={lista.itens} />}
+      {lista.carregando && lista.itens.length === 0 ? (
+        <EsqueletoLista />
+      ) : (
+        <TabelaMovimentacoes itens={lista.itens} atualizando={lista.carregando} />
+      )}
       <Paginacao
         pagina={lista.pagina}
         totalPaginas={lista.totalPaginas}

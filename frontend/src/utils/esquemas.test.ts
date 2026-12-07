@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { esquemaEncomenda, esquemaMaterial, esquemaMovimentacao } from './esquemas';
+import {
+  esquemaCadastro,
+  esquemaEncomenda,
+  esquemaMaterial,
+  esquemaMovimentacao,
+} from './esquemas';
 import { lerNumero } from './formatar';
 
 describe('lerNumero', () => {
@@ -59,14 +64,24 @@ describe('validação dos formulários', () => {
     ).toBe(false);
   });
 
-  it('encomenda pública: exige o aceite do aviso de privacidade', () => {
+  it('encomenda do cliente: exige descrever o pedido', () => {
+    expect(esquemaEncomenda.safeParse({ descricao: 'Oi', produtoId: '' }).success).toBe(false);
+    const ok = esquemaEncomenda.safeParse({ descricao: 'Barra de calça', produtoId: '3' });
+    expect(ok.success && ok.data).toEqual({ descricao: 'Barra de calça', produtoId: 3 });
+  });
+
+  it('cadastro do cliente: exige o aceite da privacidade e senhas iguais', () => {
     const base = {
-      nomeCliente: 'Maria',
+      nome: 'Maria',
+      email: 'maria@exemplo.com',
       telefone: '(62) 90000-0000',
-      descricao: 'Barra de calça',
-      produtoId: '',
+      senha: 'senha-forte',
+      confirmacao: 'senha-forte',
+      consentimento: true,
     };
-    expect(esquemaEncomenda.safeParse({ ...base, consentimento: false }).success).toBe(false);
-    expect(esquemaEncomenda.safeParse({ ...base, consentimento: true }).success).toBe(true);
+    expect(esquemaCadastro.safeParse(base).success).toBe(true);
+    expect(esquemaCadastro.safeParse({ ...base, consentimento: false }).success).toBe(false);
+    const diferente = esquemaCadastro.safeParse({ ...base, confirmacao: 'outra-senha' });
+    expect(diferente.error?.issues[0].path).toEqual(['confirmacao']);
   });
 });

@@ -55,6 +55,22 @@ const senha = z
   .min(8, 'A senha precisa ter pelo menos 8 caracteres.')
   .max(72, 'Use no máximo 72 caracteres.');
 
+const telefone = z
+  .string({ error: 'Informe um telefone para contato.' })
+  .trim()
+  .regex(/^[0-9()+\-\s]{8,20}$/, 'Informe um telefone válido, ex.: (62) 99999-0000.');
+
+/** Cliente criando a própria conta na vitrine. */
+export const cadastroCliente = z.object({
+  nome: nome(),
+  email: z.email('Informe um e-mail válido.').trim().toLowerCase(),
+  telefone,
+  senha,
+  consentimento: z.literal(true, {
+    error: 'É preciso concordar com o aviso de privacidade para criar a conta.',
+  }),
+});
+
 export const login = z.object({
   email: z.string().trim().min(1, 'Informe o e-mail.'),
   senha: z.string().min(1, 'Informe a senha.'),
@@ -70,8 +86,13 @@ export const redefinirSenha = z.object({ novaSenha: senha });
 export const usuarioCriar = z.object({
   nome: nome(),
   email: z.email('Informe um e-mail válido.').trim().toLowerCase(),
+  telefone: telefone.nullish(),
   senha,
   perfil: z.enum(Perfil),
+});
+
+export const filtroUsuario = paginacao.extend({
+  perfil: z.enum(Perfil).optional(),
 });
 
 export const usuarioAtualizar = z.object({
@@ -169,33 +190,14 @@ export const producao = z.object({
 });
 
 // ---------- encomendas ----------
-export const encomendaPublica = z.object({
-  nomeCliente: nome(),
-  telefone: z
-    .string({ error: 'Informe um telefone para contato.' })
-    .trim()
-    .regex(/^[0-9()+\-\s]{8,20}$/, 'Informe um telefone válido, ex.: (62) 99999-0000.'),
+/** Pedido feito pelo cliente logado (nome e telefone vêm da conta). */
+export const encomendaCliente = z.object({
   descricao: z
     .string({ error: 'Descreva o que você precisa.' })
     .trim()
     .min(5, 'Descreva o pedido com pelo menos 5 caracteres.')
     .max(1000, 'Use no máximo 1000 caracteres.'),
   produtoId: id.nullish(),
-  consentimento: z.literal(true, {
-    error: 'É preciso concordar com o aviso de privacidade para enviar o pedido.',
-  }),
-});
-
-export const consultaEncomenda = z.object({
-  id: z.coerce
-    .number({ error: 'Informe o número do pedido.' })
-    .int('Informe o número do pedido.')
-    .positive('Informe o número do pedido.'),
-  telefone: z
-    .string({ error: 'Informe o telefone usado no pedido.' })
-    .trim()
-    .min(8, 'Informe o telefone usado no pedido.')
-    .max(20),
 });
 
 export const encomendaStatus = z.object({

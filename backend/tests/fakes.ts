@@ -21,6 +21,7 @@ import type {
   FiltroMaterial,
   FiltroMovimentacao,
   FiltroProduto,
+  FiltroUsuario,
   IEncomendaRepository,
   IMaterialRepository,
   IMovimentacaoRepository,
@@ -198,7 +199,14 @@ export class ProdutoMemoria extends MemoriaRepository<Produto> implements IProdu
 
 export class EncomendaMemoria extends MemoriaRepository<Encomenda> implements IEncomendaRepository {
   async listar(filtro: FiltroEncomenda) {
-    return paginar([...this.itens.values()], filtro);
+    return paginar(
+      [...this.itens.values()].filter(
+        (e) =>
+          (filtro.status === undefined || e.status === filtro.status) &&
+          (filtro.clienteId === undefined || e.clienteId === filtro.clienteId),
+      ),
+      filtro,
+    );
   }
 
   async criar(dados: EncomendaCriarDados): Promise<Encomenda> {
@@ -212,6 +220,7 @@ export class EncomendaMemoria extends MemoriaRepository<Encomenda> implements IE
       observacaoInterna: null,
       criadoEm: new Date(),
       produto: null,
+      clienteId: dados.clienteId ?? null,
     });
   }
 
@@ -234,9 +243,11 @@ export class UsuarioMemoria
     return u;
   }
 
-  async listar(filtro: FiltroBusca) {
+  async listar(filtro: FiltroUsuario) {
     return paginar(
-      [...this.itens.values()].map((u) => this.semSenha(u)),
+      [...this.itens.values()]
+        .filter((u) => filtro.perfil === undefined || u.perfil === filtro.perfil)
+        .map((u) => this.semSenha(u)),
       filtro,
     );
   }
@@ -258,6 +269,7 @@ export class UsuarioMemoria
       id: this.proximoId++,
       ...dados,
       email: dados.email.toLowerCase(),
+      telefone: dados.telefone ?? null,
       ativo: true,
       criadoEm: new Date(),
     });

@@ -4,9 +4,9 @@ import type { Container } from '../container.js';
 import { Perfil } from '../domain/tipos.js';
 import { autenticar, autorizar } from '../middlewares/autenticacao.js';
 
-const { ADMIN, OPERADOR } = Perfil;
+const { ADMIN, OPERADOR, CLIENTE } = Perfil;
 
-/** Limita tentativas para evitar abuso (força bruta no login e spam no formulário público). */
+/** Limita tentativas para evitar abuso (força bruta no login, contas falsas e spam de pedidos). */
 const limitar = (maximo: number, mensagem: string) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -19,8 +19,10 @@ const limitar = (maximo: number, mensagem: string) =>
 export function criarRotas({ authService, verificarBanco, controllers: c }: Container): Router {
   const api = Router();
   const logado = autenticar(authService);
+  // "todos" = toda a equipe do ateliê. Clientes nunca passam por estas rotas.
   const todos = autorizar(ADMIN, OPERADOR);
   const admin = autorizar(ADMIN);
+  const cliente = autorizar(CLIENTE);
 
   // diz se a API e o banco estão no ar (útil para conferir a publicação)
   api.get('/saude', async (_req, res) => {
@@ -30,18 +32,8 @@ export function criarRotas({ authService, verificarBanco, controllers: c }: Cont
       .json({ status: bancoOk ? 'ok' : 'erro', banco: bancoOk ? 'ok' : 'indisponível' });
   });
 
-  // ---------- parte pública (sem login) ----------
+  // ---------- parte pública (sem login): só a vitrine ----------
   api.get('/publico/produtos', c.produtos.listarPublicos);
-  api.post(
-    '/publico/encomendas',
-    limitar(10, 'Muitos pedidos enviados. Tente novamente mais tarde.'),
-    c.encomendas.criarPublica,
-  );
-  api.post(
-    '/publico/encomendas/consulta',
-    limitar(30, 'Muitas consultas seguidas. Aguarde alguns minutos.'),
-    c.encomendas.consultarPublica,
-  );
 
   // ---------- autenticação ----------
   api.post(
@@ -49,8 +41,23 @@ export function criarRotas({ authService, verificarBanco, controllers: c }: Cont
     limitar(20, 'Muitas tentativas de login. Aguarde 15 minutos.'),
     c.auth.login,
   );
+  api.post(
+    '/auth/cadastro',
+    limitar(10, 'Muitas contas criadas a partir desta conexão. Tente mais tarde.'),
+    c.auth.cadastro,
+  );
   api.get('/auth/eu', logado, c.auth.eu);
   api.patch('/auth/senha', logado, c.auth.alterarSenha);
+
+  // ---------- área do cliente (pedidos exigem login de cliente) ----------
+  api.get('/cliente/encomendas', logado, cliente, c.encomendas.listarDoCliente);
+  api.post(
+    '/cliente/encomendas',
+    logado,
+    cliente,
+    limitar(10, 'Muitos pedidos enviados. Tente novamente mais tarde.'),
+    c.encomendas.criarDoCliente,
+  );
 
   // ---------- usuários (somente administrador) ----------
   api.get('/usuarios', logado, admin, c.usuarios.listar);

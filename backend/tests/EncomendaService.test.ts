@@ -1,45 +1,107 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { NaoEncontradoError, RegraDeNegocioError, ValidacaoError } from '../src/domain/erros.js';
+import {
+  AcessoNegadoError,
+  NaoEncontradoError,
+  RegraDeNegocioError,
+  ValidacaoError,
+} from '../src/domain/erros.js';
 import { EncomendaService } from '../src/services/EncomendaService.js';
-import { EncomendaMemoria, ProdutoMemoria } from './fakes.js';
+import { EncomendaMemoria, ProdutoMemoria, UsuarioMemoria } from './fakes.js';
 
 describe('EncomendaService', () => {
   let encomendas: EncomendaMemoria;
   let produtos: ProdutoMemoria;
+  let usuarios: UsuarioMemoria;
   let service: EncomendaService;
-  const pedido = {
-    nomeCliente: 'Cliente Teste',
-    telefone: '(62) 90000-0000',
-    descricao: 'Barra de calça',
-    consentimento: true,
-  };
+  let clienteId: number;
+  const pedido = { descricao: 'Barra de calça' };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     encomendas = new EncomendaMemoria();
     produtos = new ProdutoMemoria();
-    service = new EncomendaService(encomendas, produtos);
+    usuarios = new UsuarioMemoria();
+    service = new EncomendaService(encomendas, produtos, usuarios);
+    const cliente = await usuarios.criar({
+      nome: 'Cliente Teste',
+      email: 'cliente@exemplo.com',
+      telefone: '(62) 90000-0000',
+      senhaHash: 'x',
+      perfil: 'CLIENTE',
+    });
+    clienteId = cliente.id;
   });
 
-  it('cria o pedido público como RECEBIDA e não devolve dados pessoais', async () => {
-    const resposta = await service.criarPublica(pedido);
-    expect(resposta).toEqual({ id: 1, status: 'RECEBIDA' });
+  it('cria o pedido do cliente como RECEBIDA, com nome e telefone da conta', async () => {
+    const criado = await service.criarDoCliente(clienteId, pedido);
+    expect(criado).toMatchObject({ id: 1, status: 'RECEBIDA', descricao: 'Barra de calça' });
+    const interno = await service.buscar(criado.id);
+    expect(interno).toMatchObject({
+      nomeCliente: 'Cliente Teste',
+      telefone: '(62) 90000-0000',
+      clienteId,
+      consentimento: true,
+    });
   });
 
-  it('exige o aceite do aviso de privacidade (LGPD)', async () => {
-    await expect(service.criarPublica({ ...pedido, consentimento: false })).rejects.toThrow(
-      ValidacaoError,
-    );
+  it('a resposta ao cliente não traz telefone nem observações internas', async () => {
+    const criado = await service.criarDoCliente(clienteId, pedido);
+    await service.atualizarStatus(criado.id, 'EM_PRODUCAO', 'Cliente pediu urgência');
+    const { itens } = await service.listarDoCliente(clienteId, { pagina: 1, porPagina: 10 });
+    expect(itens[0]).toMatchObject({ id: criado.id, status: 'EM_PRODUCAO' });
+    expect(itens[0]).not.toHaveProperty('telefone');
+    expect(itens[0]).not.toHaveProperty('observacaoInterna');
+    expect(itens[0]).not.toHaveProperty('nomeCliente');
+  });
+
+  it('cada cliente vê só os próprios pedidos', async () => {
+    const outro = await usuarios.criar({
+      nome: 'Outra Cliente',
+      email: 'outra@exemplo.com',
+      telefone: '(62) 91111-1111',
+      senhaHash: 'x',
+      perfil: 'CLIENTE',
+    });
+    await service.criarDoCliente(clienteId, pedido);
+    await service.criarDoCliente(outro.id, { descricao: 'Ajuste de vestido' });
+    const meus = await service.listarDoCliente(clienteId, { pagina: 1, porPagina: 10 });
+    expect(meus.total).toBe(1);
+    expect(meus.itens[0].descricao).toBe('Barra de calça');
+  });
+
+  it('só contas de cliente fazem pedidos pela vitrine', async () => {
+    const equipe = await usuarios.criar({
+      nome: 'Operadora',
+      email: 'op@atelie.local',
+      senhaHash: 'x',
+      perfil: 'OPERADOR',
+    });
+    await expect(service.criarDoCliente(equipe.id, pedido)).rejects.toThrow(AcessoNegadoError);
+  });
+
+  it('cliente desativado não consegue fazer pedido', async () => {
+    await usuarios.atualizar(clienteId, { ativo: false });
+    await expect(service.criarDoCliente(clienteId, pedido)).rejects.toThrow(AcessoNegadoError);
+  });
+
+  it('exige telefone na conta para o ateliê poder entrar em contato', async () => {
+    const semTelefone = await usuarios.criar({
+      nome: 'Sem Telefone',
+      email: 'sem@exemplo.com',
+      senhaHash: 'x',
+      perfil: 'CLIENTE',
+    });
+    await expect(service.criarDoCliente(semTelefone.id, pedido)).rejects.toThrow(ValidacaoError);
   });
 
   it('não aceita pedido de produto que não está no catálogo público', async () => {
     const oculto = await produtos.criar({ nome: 'Oculto', visivelPublico: false, materiais: [] });
-    await expect(service.criarPublica({ ...pedido, produtoId: oculto.id })).rejects.toThrow(
-      NaoEncontradoError,
-    );
+    await expect(
+      service.criarDoCliente(clienteId, { ...pedido, produtoId: oculto.id }),
+    ).rejects.toThrow(NaoEncontradoError);
   });
 
   it('segue o fluxo RECEBIDA → EM_PRODUCAO → PRONTA → ENTREGUE', async () => {
-    const { id } = await service.criarPublica(pedido);
+    const { id } = await service.criarDoCliente(clienteId, pedido);
     await service.atualizarStatus(id, 'EM_PRODUCAO');
     await service.atualizarStatus(id, 'PRONTA');
     const entregue = await service.atualizarStatus(id, 'ENTREGUE', 'Retirou no ateliê');
@@ -47,28 +109,8 @@ describe('EncomendaService', () => {
     expect(entregue.observacaoInterna).toBe('Retirou no ateliê');
   });
 
-  it('deixa o cliente consultar o pedido com número e telefone, sem devolver dados pessoais', async () => {
-    const { id } = await service.criarPublica(pedido);
-    await service.atualizarStatus(id, 'EM_PRODUCAO');
-    // o telefone pode ser digitado com ou sem pontuação
-    const consulta = await service.consultarPublica(id, '62900000000');
-    expect(consulta).toMatchObject({ id, status: 'EM_PRODUCAO', produto: null });
-    expect(consulta).not.toHaveProperty('nomeCliente');
-    expect(consulta).not.toHaveProperty('telefone');
-  });
-
-  it('não revela o pedido se o telefone não confere ou o número não existe', async () => {
-    const { id } = await service.criarPublica(pedido);
-    await expect(service.consultarPublica(id, '(62) 91111-1111')).rejects.toThrow(
-      NaoEncontradoError,
-    );
-    await expect(service.consultarPublica(999, pedido.telefone)).rejects.toThrow(
-      NaoEncontradoError,
-    );
-  });
-
   it('não permite pular etapas nem reabrir encomenda entregue ou cancelada', async () => {
-    const { id } = await service.criarPublica(pedido);
+    const { id } = await service.criarDoCliente(clienteId, pedido);
     await expect(service.atualizarStatus(id, 'ENTREGUE')).rejects.toThrow(RegraDeNegocioError);
     await service.atualizarStatus(id, 'CANCELADA');
     await expect(service.atualizarStatus(id, 'EM_PRODUCAO')).rejects.toThrow(RegraDeNegocioError);

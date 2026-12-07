@@ -44,6 +44,35 @@ export const esquemaAlterarSenha = z
     message: 'As senhas não conferem.',
   });
 
+/** Administrador definindo uma senha provisória para outra pessoa. */
+export const esquemaRedefinirSenha = z
+  .object({
+    novaSenha: senhaNova,
+    confirmacao: z.string(),
+  })
+  .refine((v) => v.novaSenha === v.confirmacao, {
+    path: ['confirmacao'],
+    message: 'As senhas não conferem.',
+  });
+
+/** Cliente criando a própria conta na vitrine. */
+export const esquemaCadastro = z
+  .object({
+    nome: obrigatorio('Informe seu nome.').min(2, 'O nome precisa ter pelo menos 2 caracteres.'),
+    email: z.email('Informe um e-mail válido.'),
+    telefone: z
+      .string()
+      .trim()
+      .regex(/^[0-9()+\-\s]{8,20}$/, 'Informe um telefone válido, ex.: (62) 99999-0000.'),
+    senha: senhaNova,
+    confirmacao: z.string(),
+    consentimento: z.literal(true, { error: 'É preciso concordar com o aviso de privacidade.' }),
+  })
+  .refine((v) => v.senha === v.confirmacao, {
+    path: ['confirmacao'],
+    message: 'As senhas não conferem.',
+  });
+
 export const esquemaUsuario = z.object({
   nome: obrigatorio('Informe o nome.').min(2, 'O nome precisa ter pelo menos 2 caracteres.'),
   email: z.email('Informe um e-mail válido.'),
@@ -142,32 +171,12 @@ export const esquemaProduto = z.object({
   ),
 });
 
+/** Pedido do cliente logado (nome e telefone vêm da conta). */
 export const esquemaEncomenda = z.object({
-  nomeCliente: obrigatorio('Informe seu nome.').min(
-    2,
-    'O nome precisa ter pelo menos 2 caracteres.',
-  ),
-  telefone: z
-    .string()
-    .trim()
-    .regex(/^[0-9()+\-\s]{8,20}$/, 'Informe um telefone válido, ex.: (62) 99999-0000.'),
   descricao: z
     .string()
     .trim()
     .min(5, 'Descreva o pedido com pelo menos 5 caracteres.')
     .max(1000, 'Use no máximo 1000 caracteres.'),
   produtoId: z.string().transform((v) => (v === '' ? null : Number(v))),
-  consentimento: z.literal(true, { error: 'É preciso concordar com o aviso de privacidade.' }),
-});
-
-export const esquemaConsultaEncomenda = z.object({
-  id: z
-    .string()
-    .trim()
-    .regex(/^\d+$/, 'Informe o número do pedido (só números).')
-    .transform(Number),
-  telefone: z
-    .string()
-    .trim()
-    .regex(/^[0-9()+\-\s]{8,20}$/, 'Informe o telefone usado no pedido.'),
 });

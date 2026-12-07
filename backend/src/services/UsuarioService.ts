@@ -1,9 +1,10 @@
 import type { Usuario } from '../domain/entidades.js';
 import { ConflitoError, NaoEncontradoError, RegraDeNegocioError } from '../domain/erros.js';
-import type { FiltroBusca, PaginatedResult } from '../domain/PaginatedResult.js';
+import type { PaginatedResult } from '../domain/PaginatedResult.js';
 import { Perfil, type UsuarioAutenticado } from '../domain/tipos.js';
 import type { IPasswordHasher } from '../infra/seguranca.js';
 import type {
+  FiltroUsuario,
   IUsuarioRepository,
   UsuarioAtualizarDados,
 } from '../repositories/interfaces/index.js';
@@ -11,6 +12,7 @@ import type {
 export interface NovoUsuario {
   nome: string;
   email: string;
+  telefone?: string | null;
   senha: string;
   perfil: Perfil;
 }
@@ -21,7 +23,7 @@ export class UsuarioService {
     private readonly hasher: IPasswordHasher,
   ) {}
 
-  listar(filtro: FiltroBusca): Promise<PaginatedResult<Usuario>> {
+  listar(filtro: FiltroUsuario): Promise<PaginatedResult<Usuario>> {
     return this.usuarios.listar(filtro);
   }
 
@@ -37,6 +39,7 @@ export class UsuarioService {
     return this.usuarios.criar({
       nome: dados.nome.trim(),
       email: dados.email.trim(),
+      telefone: dados.telefone?.trim() || null,
       perfil: dados.perfil,
       senhaHash,
     });

@@ -32,16 +32,19 @@ Projeto de Extensão da disciplina **Programação Orientada a Objetos III** (En
 - **Movimentações**: entrada (compra), saída (uso) e ajuste de inventário, com histórico de saldo antes/depois e quem fez.
 - Aviso de **estoque baixo** (material no mínimo ou abaixo dele).
 - **Produtos** com **ficha técnica** (materiais usados em uma peça). Ao registrar a produção de N peças, o sistema dá baixa em todos os materiais **numa única transação**: se faltar um, nada é baixado.
-- **Encomendas** recebidas pela página pública, com fluxo de situação: Recebida → Em produção → Pronta → Entregue (ou Cancelada).
+- **Encomendas** feitas pelos clientes na vitrine, com fluxo de situação: Recebida → Em produção → Pronta → Entregue (ou Cancelada).
 - **Relatórios**: dinheiro parado no estoque por categoria, materiais mais usados no período (com custo estimado) e **pedidos recebidos pela página pública por mês** (indicador do Relatório de Extensão).
-- **Usuários** com dois perfis: **Administrador(a)** e **Operador(a)**.
+- **Usuários** da equipe com dois perfis, **Administrador(a)** e **Operador(a)**, e as **contas de cliente** criadas na vitrine (filtro por perfil na tela de usuários).
 - Listagens com **busca e paginação**; layout que funciona no **celular**.
 
-**Página pública (sem login)**
+**Vitrine (página pública)**
 
-- Catálogo de peças e serviços do ateliê, com **busca** e paginação.
-- Formulário de **encomenda** com lista de **modelos/serviços** (com preço) e **aviso de privacidade (LGPD)** com aceite obrigatório.
-- **Acompanhar meu pedido**: o cliente informa o número do pedido e o telefone e vê só a situação (sem dados pessoais).
+- Catálogo de peças e serviços do ateliê, com **busca** e paginação: **aberto a todos, sem login**.
+- **Criar conta de cliente** (nome, e-mail, telefone e senha), com **aviso de privacidade (LGPD)** e aceite obrigatório.
+- **Fazer pedido exige entrar com a conta de cliente**: o formulário usa o nome e o telefone da conta e oferece a lista de **modelos/serviços** (com preço).
+- **Meus pedidos**: o cliente logado vê todos os pedidos dele e a situação de cada um (sem as observações internas da equipe).
+- **Minha conta** do cliente (`/conta`): dados da conta e troca de senha.
+- Um login só para todos: o cliente volta para a **vitrine** e a equipe vai para a área interna. **Contas de cliente nunca entram na área interna**, nem pelas telas nem pela API.
 
 **Ajuda**
 
@@ -192,6 +195,9 @@ Criados pelo `npm run db:seed` a partir das variáveis `SEED_*` do `backend/.env
 | --- | --- | --- |
 | Administrador(a) | `admin@atelie.local` | a de `SEED_ADMIN_SENHA` (padrão do exemplo: `Trocar@123`) |
 | Operador(a) | `operador@atelie.local` | a de `SEED_OPERADOR_SENHA` (padrão do exemplo: `Trocar@123`) |
+| Cliente (vitrine) | `cliente@atelie.local` (ou `SEED_CLIENTE_EMAIL`) | a de `SEED_CLIENTE_SENHA`; se não existir no `.env`, a mesma do operador |
+
+O cliente de exemplo já tem dois pedidos (um em produção e um pronto) para testar *Meus pedidos*.
 
 ⚠️ São **senhas provisórias**: troque em **Minha conta** no primeiro acesso. Todos os dados do seed são **fictícios**.
 
@@ -222,17 +228,20 @@ Na pasta do projeto: `npm run dev` (sobe tudo), `npm test` (testes das duas part
 
 ### Perfis de acesso
 
-| O que dá para fazer | Administrador(a) | Operador(a) |
-| --- | :---: | :---: |
-| Ver painel, materiais, produtos, categorias e fornecedores | ✅ | ✅ |
-| Registrar **entrada** e **saída** de material | ✅ | ✅ |
-| Registrar **produção** de peças | ✅ | ✅ |
-| Atualizar a situação das **encomendas** | ✅ | ✅ |
-| Fazer **ajuste** de estoque (inventário) | ✅ | ❌ |
-| Cadastrar, editar e excluir materiais, produtos, categorias e fornecedores | ✅ | ❌ |
-| Ver **relatórios** de valor e consumo | ✅ | ❌ |
-| Excluir encomendas (ex.: cliente pediu para apagar os dados) | ✅ | ❌ |
-| Gerenciar **usuários** | ✅ | ❌ |
+| O que dá para fazer | Administrador(a) | Operador(a) | Cliente |
+| --- | :---: | :---: | :---: |
+| Ver a vitrine (catálogo) | ✅ | ✅ | ✅ (e sem login) |
+| **Fazer pedidos** e ver **Meus pedidos** | ❌ | ❌ | ✅ |
+| Entrar na **área interna** | ✅ | ✅ | ❌ |
+| Ver painel, materiais, produtos, categorias e fornecedores | ✅ | ✅ | ❌ |
+| Registrar **entrada** e **saída** de material | ✅ | ✅ | ❌ |
+| Registrar **produção** de peças | ✅ | ✅ | ❌ |
+| Atualizar a situação das **encomendas** | ✅ | ✅ | ❌ |
+| Fazer **ajuste** de estoque (inventário) | ✅ | ❌ | ❌ |
+| Cadastrar, editar e excluir materiais, produtos, categorias e fornecedores | ✅ | ❌ | ❌ |
+| Ver **relatórios** de valor e consumo | ✅ | ❌ | ❌ |
+| Excluir encomendas (ex.: cliente pediu para apagar os dados) | ✅ | ❌ | ❌ |
+| Gerenciar **usuários** (equipe e clientes) | ✅ | ❌ | ❌ |
 
 ### Tarefas do dia a dia
 
@@ -241,13 +250,13 @@ Na pasta do projeto: `npm run dev` (sobe tudo), `npm test` (testes das duas part
 3. **Terminei peças de um modelo** → *Produtos* → **Registrar produção** → informe quantas peças. A baixa de todos os materiais da ficha técnica é feita de uma vez.
 4. **Contei a prateleira e o número não bate** (só administrador) → no material, escolha **Ajuste**, informe o saldo contado e o motivo.
 5. **O que preciso comprar?** → o *Painel* mostra os materiais em estoque baixo. Em *Materiais*, marque **Só estoque baixo**.
-6. **Chegou um pedido pelo site** → *Encomendas* → **Atualizar** para mudar a situação e anotar uma observação interna. O cliente acompanha essa situação em **Acompanhar meu pedido**, na página pública.
+6. **Chegou um pedido pelo site** → *Encomendas* → **Atualizar** para mudar a situação e anotar uma observação interna. O cliente acompanha essa situação em **Meus pedidos**, entrando com a conta dele na vitrine.
 7. **Novo modelo** (administrador) → *Produtos* → **+ Novo produto** → preencha os dados e monte a **ficha técnica** (materiais usados em UMA peça). Desmarque "Mostrar na página pública" se não quiser exibir no site.
 8. **Nova funcionária** (administrador) → *Usuários* → **+ Novo usuário** com uma senha provisória. Ela troca a senha em *Minha conta*.
 
 ### Página pública
 
-O endereço principal do site (ex.: `http://localhost:5173/`) é a página que o ateliê pode divulgar: mostra o catálogo, o formulário de pedidos (com a lista de todos os modelos e serviços do catálogo) e a consulta do pedido. O botão **Área interna** leva para o login.
+O endereço principal do site (ex.: `http://localhost:5173/`) é a vitrine que o ateliê pode divulgar: qualquer pessoa vê o catálogo. Para **fazer um pedido**, o cliente **entra** ou **cria a conta** (botões no próprio formulário) e volta direto para o pedido. Em **Meus pedidos** ele acompanha a situação de cada um. A equipe entra pelo mesmo **Entrar** e vai para a área interna.
 
 ---
 
@@ -307,10 +316,11 @@ Base: `/api`. Rotas internas exigem o cabeçalho `Authorization: Bearer <token>`
 | Método e rota | Acesso | Descrição |
 | --- | --- | --- |
 | `GET /publico/produtos` | público | Catálogo (só produtos visíveis) |
-| `POST /publico/encomendas` | público | Novo pedido (exige `consentimento: true`) |
-| `POST /publico/encomendas/consulta` | público | Cliente consulta a situação (`id` + `telefone`); não devolve dados pessoais |
 | `GET /saude` | público | Diz se a API e o banco estão no ar |
-| `POST /auth/login` | público | Login, devolve o token |
+| `POST /auth/login` | público | Login (equipe e clientes), devolve o token |
+| `POST /auth/cadastro` | público | Cliente cria a conta (perfil sempre `CLIENTE`, exige `consentimento: true`) e já recebe o token |
+| `GET /cliente/encomendas` | cliente | Pedidos do cliente logado, sem telefone nem observações internas |
+| `POST /cliente/encomendas` | cliente | Novo pedido (`descricao`, `produtoId` opcional); nome e telefone vêm da conta |
 | `GET /auth/eu` · `PATCH /auth/senha` | logado | Dados do usuário · trocar a própria senha |
 | `GET /materiais?busca=&pagina=&porPagina=&categoriaId=&abaixoDoMinimo=` | logado | Lista paginada |
 | `POST/PUT/DELETE /materiais[/:id]` | admin | Cadastro de materiais |
@@ -322,7 +332,7 @@ Base: `/api`. Rotas internas exigem o cabeçalho `Authorization: Bearer <token>`
 | `GET/POST/PUT/DELETE /categorias`, `/fornecedores` | leitura: logado · escrita: admin | Cadastros auxiliares |
 | `GET /relatorios/resumo`, `/relatorios/encomendas-por-status` | logado | Números do painel |
 | `GET /relatorios/valor-estoque`, `/relatorios/consumo?inicio=&fim=`, `/relatorios/encomendas-por-mes?meses=` | admin | Relatórios gerenciais |
-| `GET/POST/PUT/DELETE /usuarios`, `PATCH /usuarios/:id/senha` | admin | Gestão de usuários |
+| `GET/POST/PUT/DELETE /usuarios`, `PATCH /usuarios/:id/senha` | admin | Gestão de usuários (`GET /usuarios?perfil=CLIENTE` filtra por perfil) |
 
 Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
 
@@ -351,12 +361,12 @@ Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
 | Listagens com **busca e paginação** | `useListaPaginada` em Materiais, Movimentações, Produtos, Encomendas, Categorias, Fornecedores, Usuários |
 | Layout para **celular** | `frontend/src/styles.css` (menu hambúrguer, tabelas viram cartões) |
 | Login com **senha em hash** | bcrypt em `backend/src/infra/seguranca.ts` |
-| **Dois perfis** com permissões diferentes | `ADMIN` e `OPERADOR` (`routes/index.ts` e regra do ajuste em `AjusteEstoque.permitidaPara`) |
-| Parte **pública sem login** | `/` (catálogo, pedido e acompanhamento do pedido) e `/privacidade` no front; `/api/publico/*` na API |
+| **Dois perfis** com permissões diferentes | `ADMIN` e `OPERADOR` na equipe (`routes/index.ts` e regra do ajuste em `AjusteEstoque.permitidaPara`), mais `CLIENTE` para quem pede pela vitrine |
+| Parte **pública sem login** | A vitrine `/` (catálogo) e `/privacidade` no front; `/api/publico/produtos` na API. Pedidos e acompanhamento exigem a conta de cliente (`/cadastro`, `/meus-pedidos`, `/api/cliente/*`) |
 | **Testes automatizados** das regras de negócio | `backend/tests/*.test.ts` (Vitest) e `frontend/src/utils/esquemas.test.ts` |
 | **ESLint e Prettier** | `eslint.config.js` e `.prettierrc` nas duas pastas |
 | Publicação (Docker ou nuvem gratuita) e **backup** | `docker-compose.yml`, `Dockerfile`s, `backend/scripts/backup.ts`, `scripts/backup-docker.*` |
-| **LGPD**: só dados necessários, aviso de privacidade, nada sensível no Git | Formulário público pede só nome e telefone, com aceite obrigatório; `.env` e backups no `.gitignore`; seed fictício |
+| **LGPD**: só dados necessários, aviso de privacidade, nada sensível no Git | O cadastro de cliente pede só nome, e-mail e telefone (senha em hash), com aceite obrigatório; o cliente não vê as observações internas; `.env` e backups no `.gitignore`; seed fictício |
 | Manual do usuário | Seção acima e página **Ajuda** (`frontend/src/pages/Ajuda.tsx`) |
 | Diagrama de classes | [`docs/diagrama-de-classes.md`](docs/diagrama-de-classes.md) |
 

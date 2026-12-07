@@ -2,8 +2,11 @@
  * Tipos de domínio. São independentes do Prisma, mas usam os mesmos valores
  * dos enums do schema, então os dois são compatíveis.
  */
-export const Perfil = { ADMIN: 'ADMIN', OPERADOR: 'OPERADOR' } as const;
+export const Perfil = { ADMIN: 'ADMIN', OPERADOR: 'OPERADOR', CLIENTE: 'CLIENTE' } as const;
 export type Perfil = (typeof Perfil)[keyof typeof Perfil];
+
+/** Perfis da equipe do ateliê: só eles entram na área interna. */
+export const PERFIS_EQUIPE: readonly Perfil[] = [Perfil.ADMIN, Perfil.OPERADOR];
 
 export const UnidadeMedida = {
   METRO: 'METRO',

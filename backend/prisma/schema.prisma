@@ -1,6 +1,7 @@
 // Schema do banco de dados do controle de estoque do ateliê de costura.
 // Relacionamentos principais:
-//   1:N  Categoria -> Material, Material -> Movimentacao, Usuario -> Movimentacao, Produto -> Encomenda
+//   1:N  Categoria -> Material, Material -> Movimentacao, Usuario -> Movimentacao, Produto -> Encomenda,
+//        Usuario (cliente) -> Encomenda
 //   N:N  Material <-> Fornecedor (tabela implícita "_MaterialFornecedor")
 //   N:N  Produto  <-> Material   (tabela explícita ProdutoMaterial = ficha técnica com a quantidade usada)
 
@@ -16,6 +17,7 @@ datasource db {
 enum Perfil {
   ADMIN
   OPERADOR
+  CLIENTE // conta criada pelo próprio cliente na vitrine; não entra na área interna
 }
 
 enum UnidadeMedida {
@@ -46,12 +48,14 @@ model Usuario {
   id            Int            @id @default(autoincrement())
   nome          String
   email         String         @unique
+  telefone      String? // obrigatório no cadastro de cliente; opcional para a equipe
   senhaHash     String
   perfil        Perfil         @default(OPERADOR)
   ativo         Boolean        @default(true)
   criadoEm      DateTime       @default(now())
   atualizadoEm  DateTime       @updatedAt
   movimentacoes Movimentacao[]
+  encomendas    Encomenda[]
 }
 
 model Categoria {
@@ -147,6 +151,10 @@ model Encomenda {
   atualizadoEm      DateTime        @updatedAt
   produtoId         Int?
   produto           Produto?        @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+  // cliente que fez o pedido (pedidos antigos, feitos sem conta, ficam sem cliente)
+  clienteId         Int?
+  cliente           Usuario?        @relation(fields: [clienteId], references: [id], onDelete: SetNull)
 
   @@index([status])
+  @@index([clienteId])
 }

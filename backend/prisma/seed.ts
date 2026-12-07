@@ -479,6 +479,9 @@ const encomendas = [
   },
 ] as const;
 
+/** Pedidos que ficam na conta do cliente de exemplo (aparecem em "Meus pedidos"). */
+const PEDIDOS_DO_CLIENTE = new Set(['Cliente Exemplo A', 'Cliente Exemplo C']);
+
 async function main() {
   console.log('Limpando dados antigos...');
   await prisma.$transaction([
@@ -507,6 +510,21 @@ async function main() {
       email: variavel('SEED_OPERADOR_EMAIL').toLowerCase(),
       senhaHash: await bcrypt.hash(variavel('SEED_OPERADOR_SENHA'), 10),
       perfil: 'OPERADOR',
+    },
+  });
+
+  // cliente de exemplo (conta da vitrine). Se o .env for antigo e não tiver SEED_CLIENTE_*,
+  // usa cliente@atelie.local com a mesma senha provisória do operador.
+  const cliente = await prisma.usuario.create({
+    data: {
+      nome: 'Cliente de Exemplo',
+      email: (process.env.SEED_CLIENTE_EMAIL || 'cliente@atelie.local').toLowerCase(),
+      telefone: '(62) 90000-0001',
+      senhaHash: await bcrypt.hash(
+        process.env.SEED_CLIENTE_SENHA || variavel('SEED_OPERADOR_SENHA'),
+        10,
+      ),
+      perfil: 'CLIENTE',
     },
   });
 
@@ -577,10 +595,12 @@ async function main() {
     idProduto.set(p.nome, produto.id);
   }
   for (const e of encomendas) {
+    const doCliente = PEDIDOS_DO_CLIENTE.has(e.nomeCliente);
     await prisma.encomenda.create({
       data: {
-        nomeCliente: e.nomeCliente,
-        telefone: e.telefone,
+        nomeCliente: doCliente ? cliente.nome : e.nomeCliente,
+        telefone: doCliente && cliente.telefone ? cliente.telefone : e.telefone,
+        clienteId: doCliente ? cliente.id : null,
         descricao: e.descricao,
         status: e.status,
         consentimento: true,
@@ -593,6 +613,7 @@ async function main() {
   console.log('Seed concluído!');
   console.log(`  Admin:    ${admin.email}`);
   console.log(`  Operador: ${operador.email}`);
+  console.log(`  Cliente:  ${cliente.email}`);
   console.log('  (senhas: as definidas no .env — troque-as no primeiro acesso)');
 }
 

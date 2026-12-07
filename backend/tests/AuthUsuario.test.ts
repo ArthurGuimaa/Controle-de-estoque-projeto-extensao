@@ -82,4 +82,49 @@ describe('Login e usuários', () => {
       service.atualizar(1, { perfil: 'OPERADOR' }, { ...ana, id: outro.id }),
     ).rejects.toThrow(RegraDeNegocioError);
   });
+
+  describe('cadastro de cliente pela vitrine', () => {
+    const novo = {
+      nome: 'Maria Cliente',
+      email: 'Maria@Exemplo.com',
+      telefone: '(62) 98888-7777',
+      senha: 'senha-forte',
+    };
+
+    it('cria a conta sempre como CLIENTE e já devolve o token', async () => {
+      const { token, usuario } = await auth.cadastrarCliente(novo);
+      expect(token).toBe(`token:${usuario.id}`);
+      expect(usuario).toMatchObject({
+        perfil: 'CLIENTE',
+        email: 'maria@exemplo.com',
+        telefone: '(62) 98888-7777',
+      });
+      expect(usuario).not.toHaveProperty('senhaHash');
+      const salvo = await usuarios.buscarPorEmailComSenha('maria@exemplo.com');
+      expect(salvo?.senhaHash).not.toBe('senha-forte');
+    });
+
+    it('o cliente cadastrado consegue entrar com e-mail e senha', async () => {
+      await auth.cadastrarCliente(novo);
+      const { usuario } = await auth.login('maria@exemplo.com', 'senha-forte');
+      expect(usuario.perfil).toBe('CLIENTE');
+    });
+
+    it('não deixa criar conta com e-mail já usado (nem o da equipe)', async () => {
+      await expect(auth.cadastrarCliente({ ...novo, email: 'ana@atelie.local' })).rejects.toThrow(
+        ConflitoError,
+      );
+    });
+  });
+
+  it('filtra a lista de usuários por perfil', async () => {
+    await auth.cadastrarCliente({
+      nome: 'Cliente',
+      email: 'c@exemplo.com',
+      telefone: '(62) 90000-0000',
+      senha: 'senha-forte',
+    });
+    const clientes = await service.listar({ pagina: 1, porPagina: 10, perfil: 'CLIENTE' });
+    expect(clientes.itens.map((u) => u.email)).toEqual(['c@exemplo.com']);
+  });
 });

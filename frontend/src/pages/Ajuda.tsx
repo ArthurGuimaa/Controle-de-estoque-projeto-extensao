@@ -55,7 +55,8 @@ export function Ajuda() {
           <li>
             <strong>Chegou um pedido pelo site:</strong> <Link to="/encomendas">Encomendas</Link> →{' '}
             <em>Atualizar</em> para mudar a situação (Recebida → Em produção → Pronta → Entregue). O
-            cliente acompanha essa situação na página pública com o número do pedido e o telefone.
+            cliente acompanha essa situação em <em>Meus pedidos</em>, entrando com a conta dele na
+            vitrine.
           </li>
           <li>
             <strong>Novo modelo no catálogo</strong> (administrador): Produtos →{' '}

@@ -26,6 +26,12 @@ export function MinhaConta() {
             <dd>{usuario?.nome}</dd>
             <dt>E-mail</dt>
             <dd>{usuario?.email}</dd>
+            {usuario?.telefone && (
+              <>
+                <dt>Telefone</dt>
+                <dd>{usuario.telefone}</dd>
+              </>
+            )}
             <dt>Perfil</dt>
             <dd>{usuario && PERFIS[usuario.perfil]}</dd>
           </dl>

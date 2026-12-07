@@ -57,7 +57,7 @@ export function criarContainer() {
   const materialService = new MaterialService(materiais, categorias, fornecedores, unitOfWork);
   const movimentacaoService = new MovimentacaoService(movimentacoes, unitOfWork);
   const produtoService = new ProdutoService(produtos, materiais, unitOfWork);
-  const encomendaService = new EncomendaService(encomendas, produtos);
+  const encomendaService = new EncomendaService(encomendas, produtos, usuarios);
   const relatorioService = new RelatorioService(relatorios);
 
   /** Confere se o banco responde (usado pela rota /saude). */

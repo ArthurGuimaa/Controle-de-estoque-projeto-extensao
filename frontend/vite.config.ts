@@ -9,6 +9,8 @@ export default defineConfig({
     proxy: { '/api': 'http://localhost:3333' },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    // .test.ts para regras e utilitários; .test.tsx para componentes (rodam no jsdom)
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/testes/setup.ts'],
   },
 });
