@@ -6,21 +6,25 @@ import {
   CabecalhoPagina,
   Campo,
   CampoBusca,
-  Carregando,
+  EsqueletoLista,
   Modal,
   Paginacao,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useConfirmacao } from '../hooks/useConfirmacao';
 import { useFormulario } from '../hooks/useFormulario';
 import { useListaPaginada } from '../hooks/useListaPaginada';
-import { esquemaUsuario } from '../utils/esquemas';
+import { esquemaRedefinirSenha, esquemaUsuario } from '../utils/esquemas';
 import { PERFIS } from '../utils/formatar';
 
 /** Gestão de usuários (somente administrador). */
 export function Usuarios() {
   const { usuario: eu } = useAuth();
-  const lista = useListaPaginada<Usuario>('/usuarios');
+  const [perfil, setPerfil] = useState<Perfil | ''>('');
+  const lista = useListaPaginada<Usuario>('/usuarios', { perfil: perfil || undefined });
   const [criando, setCriando] = useState(false);
+  const [redefinindo, setRedefinindo] = useState<Usuario | null>(null);
+  const { confirmar, dialogo } = useConfirmacao();
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(
     null,
   );
@@ -35,12 +39,19 @@ export function Usuarios() {
     }
   }
 
-  function redefinirSenha(u: Usuario) {
-    const novaSenha = prompt(`Nova senha provisória para ${u.nome} (mínimo 8 caracteres):`);
-    if (!novaSenha) return;
+  async function alternarAtivo(u: Usuario) {
+    if (u.ativo) {
+      const ok = await confirmar({
+        titulo: 'Desativar usuário',
+        mensagem: `${u.nome} não vai mais conseguir entrar no sistema. Você pode reativar depois.`,
+        textoConfirmar: 'Desativar',
+        perigo: true,
+      });
+      if (!ok) return;
+    }
     executar(
-      () => api.patch(`/usuarios/${u.id}/senha`, { novaSenha }),
-      `Senha de ${u.nome} redefinida. Peça para trocá-la no primeiro acesso.`,
+      () => api.put(`/usuarios/${u.id}`, { ativo: !u.ativo }),
+      u.ativo ? `${u.nome} não consegue mais entrar.` : `${u.nome} foi reativado.`,
     );
   }
 
@@ -54,7 +65,8 @@ export function Usuarios() {
       <p className="texto-suave">
         <strong>Administrador(a)</strong>: acesso total, inclusive relatórios, ajustes de estoque e
         usuários. <strong>Operador(a)</strong>: consulta, registra entradas, saídas, produção e
-        atualiza encomendas.
+        atualiza encomendas. <strong>Cliente</strong>: conta criada na vitrine; só faz e acompanha
+        os próprios pedidos e não entra na área interna.
       </p>
       <div className="filtros">
         <CampoBusca
@@ -62,11 +74,27 @@ export function Usuarios() {
           aoMudar={lista.setBusca}
           placeholder="Buscar por nome ou e-mail"
         />
+        <select
+          value={perfil}
+          onChange={(e) => setPerfil(e.target.value as Perfil | '')}
+          aria-label="Perfil"
+        >
+          <option value="">Todos os perfis</option>
+          {(Object.keys(PERFIS) as Perfil[]).map((p) => (
+            <option key={p} value={p}>
+              {PERFIS[p]}
+            </option>
+          ))}
+        </select>
       </div>
       {mensagem && <Alerta tipo={mensagem.tipo}>{mensagem.texto}</Alerta>}
       <Alerta>{lista.erro}</Alerta>
-      {lista.carregando && <Carregando />}
-      <table className="tabela">
+      {lista.carregando && lista.itens.length === 0 && <EsqueletoLista />}
+      <table
+        className="tabela"
+        aria-busy={lista.carregando}
+        hidden={lista.carregando && lista.itens.length === 0}
+      >
         <thead>
           <tr>
             <th>Nome</th>
@@ -82,7 +110,10 @@ export function Usuarios() {
               <td data-rotulo="Nome">
                 {u.nome} {u.id === eu?.id && <small>(você)</small>}
               </td>
-              <td data-rotulo="E-mail">{u.email}</td>
+              <td data-rotulo="E-mail">
+                {u.email}
+                {u.telefone && <div className="texto-suave">{u.telefone}</div>}
+              </td>
               <td data-rotulo="Perfil">
                 <select
                   value={u.perfil}
@@ -107,7 +138,7 @@ export function Usuarios() {
                 <button
                   type="button"
                   className="botao botao--secundario botao--pequeno"
-                  onClick={() => redefinirSenha(u)}
+                  onClick={() => setRedefinindo(u)}
                 >
                   Redefinir senha
                 </button>
@@ -115,14 +146,7 @@ export function Usuarios() {
                   <button
                     type="button"
                     className={`botao botao--pequeno ${u.ativo ? 'botao--perigo' : ''}`}
-                    onClick={() =>
-                      executar(
-                        () => api.put(`/usuarios/${u.id}`, { ativo: !u.ativo }),
-                        u.ativo
-                          ? `${u.nome} não consegue mais entrar.`
-                          : `${u.nome} foi reativado.`,
-                      )
-                    }
+                    onClick={() => alternarAtivo(u)}
                   >
                     {u.ativo ? 'Desativar' : 'Reativar'}
                   </button>
@@ -151,7 +175,80 @@ export function Usuarios() {
           }}
         />
       )}
+      {redefinindo && (
+        <FormRedefinirSenha
+          usuario={redefinindo}
+          aoFechar={() => setRedefinindo(null)}
+          aoSalvar={() => {
+            setMensagem({
+              tipo: 'sucesso',
+              texto: `Senha de ${redefinindo.nome} redefinida. Peça para trocá-la no primeiro acesso.`,
+            });
+            setRedefinindo(null);
+          }}
+        />
+      )}
+      {dialogo}
     </>
+  );
+}
+
+function FormRedefinirSenha({
+  usuario,
+  aoFechar,
+  aoSalvar,
+}: {
+  usuario: Usuario;
+  aoFechar: () => void;
+  aoSalvar: () => void;
+}) {
+  const form = useFormulario(esquemaRedefinirSenha, { novaSenha: '', confirmacao: '' });
+  const { valores, erros, alterar } = form;
+  return (
+    <Modal titulo={`Redefinir senha de ${usuario.nome}`} aoFechar={aoFechar}>
+      <form
+        noValidate
+        className="formulario"
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.enviar(async (dados) => {
+            await api.patch(`/usuarios/${usuario.id}/senha`, { novaSenha: dados.novaSenha });
+            aoSalvar();
+          });
+        }}
+      >
+        <Alerta>{erros.geral}</Alerta>
+        <Campo
+          rotulo="Nova senha provisória"
+          erro={erros.novaSenha}
+          dica="Mínimo de 8 caracteres. Passe pessoalmente para a pessoa."
+          obrigatorio
+        >
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={valores.novaSenha}
+            onChange={(e) => alterar('novaSenha', e.target.value)}
+          />
+        </Campo>
+        <Campo rotulo="Repita a senha" erro={erros.confirmacao} obrigatorio>
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={valores.confirmacao}
+            onChange={(e) => alterar('confirmacao', e.target.value)}
+          />
+        </Campo>
+        <div className="botoes">
+          <button type="button" className="botao botao--secundario" onClick={aoFechar}>
+            Cancelar
+          </button>
+          <button type="submit" className="botao" disabled={form.enviando}>
+            {form.enviando ? 'Salvando...' : 'Redefinir senha'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

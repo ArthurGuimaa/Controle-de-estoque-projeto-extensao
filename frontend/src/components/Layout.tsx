@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Suspense, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import type { Perfil } from '../api/tipos';
 import { useAuth } from '../hooks/useAuth';
 import { PERFIS } from '../utils/formatar';
+import { LimiteDeErro } from './LimiteDeErro';
+import { Carregando } from './ui';
 
 const LINKS: { para: string; texto: string; perfis?: Perfil[] }[] = [
   { para: '/painel', texto: 'Painel' },
@@ -20,6 +22,7 @@ const LINKS: { para: string; texto: string; perfis?: Perfil[] }[] = [
 export function Layout() {
   const { usuario, sair, temPerfil } = useAuth();
   const [menuAberto, setMenuAberto] = useState(false);
+  const { pathname } = useLocation();
   const fechar = () => setMenuAberto(false);
 
   return (
@@ -35,7 +38,7 @@ export function Layout() {
           ☰
         </button>
         <Link to="/painel" className="topo__marca">
-          🧵 Ateliê · Estoque
+          <span aria-hidden="true">🧵</span> Ateliê · Estoque
         </Link>
         <div className="topo__usuario">
           <Link to="/minha-conta" title="Minha conta">
@@ -65,7 +68,12 @@ export function Layout() {
       </nav>
 
       <main className="conteudo">
-        <Outlet />
+        {/* a chave faz o erro sumir ao trocar de página pelo menu */}
+        <LimiteDeErro key={pathname}>
+          <Suspense fallback={<Carregando />}>
+            <Outlet />
+          </Suspense>
+        </LimiteDeErro>
       </main>
     </div>
   );

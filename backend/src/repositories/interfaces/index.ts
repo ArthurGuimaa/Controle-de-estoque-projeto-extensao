@@ -23,8 +23,12 @@ export type { IRepository };
 export interface UsuarioCriarDados {
   nome: string;
   email: string;
+  telefone?: string | null;
   senhaHash: string;
   perfil: Perfil;
+}
+export interface FiltroUsuario extends FiltroBusca {
+  perfil?: Perfil;
 }
 export interface UsuarioAtualizarDados {
   nome?: string;
@@ -36,7 +40,7 @@ export interface IUsuarioRepository extends IRepository<
   Usuario,
   UsuarioCriarDados,
   UsuarioAtualizarDados,
-  FiltroBusca
+  FiltroUsuario
 > {
   buscarPorEmailComSenha(email: string): Promise<UsuarioComSenha | null>;
   buscarPorIdComSenha(id: number): Promise<UsuarioComSenha | null>;
@@ -149,6 +153,7 @@ export interface EncomendaCriarDados {
   descricao: string;
   consentimento: boolean;
   produtoId?: number | null;
+  clienteId?: number | null;
 }
 export interface EncomendaAtualizarDados {
   status?: StatusEncomenda;
@@ -156,6 +161,8 @@ export interface EncomendaAtualizarDados {
 }
 export interface FiltroEncomenda extends FiltroBusca {
   status?: StatusEncomenda;
+  /** só os pedidos deste cliente */
+  clienteId?: number;
 }
 export type IEncomendaRepository = IRepository<
   Encomenda,

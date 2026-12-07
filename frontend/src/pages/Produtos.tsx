@@ -7,15 +7,17 @@ import {
   CabecalhoPagina,
   Campo,
   CampoBusca,
-  Carregando,
+  EsqueletoLista,
   Modal,
   Paginacao,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useListaPaginada } from '../hooks/useListaPaginada';
 import { formatarMoeda, formatarQuantidade } from '../utils/formatar';
+import { useConfirmacao } from '../hooks/useConfirmacao';
 
 export function Produtos() {
+  const { confirmar, dialogo } = useConfirmacao();
   const { temPerfil } = useAuth();
   const ehAdmin = temPerfil('ADMIN');
   const lista = useListaPaginada<Produto>('/produtos');
@@ -24,7 +26,13 @@ export function Produtos() {
   const [erro, setErro] = useState<string | null>(null);
 
   async function excluir(p: Produto) {
-    if (!confirm(`Excluir o produto "${p.nome}"?`)) return;
+    const ok = await confirmar({
+      titulo: 'Excluir produto',
+      mensagem: `Excluir o produto "${p.nome}"?`,
+      textoConfirmar: 'Excluir',
+      perigo: true,
+    });
+    if (!ok) return;
     try {
       await api.delete(`/produtos/${p.id}`);
       lista.recarregar();
@@ -51,9 +59,9 @@ export function Produtos() {
       </div>
       <Alerta tipo="sucesso">{mensagem}</Alerta>
       <Alerta>{lista.erro ?? erro}</Alerta>
-      {lista.carregando && <Carregando />}
+      {lista.carregando && lista.itens.length === 0 && <EsqueletoLista linhas={3} />}
 
-      <div className="grade-cartoes">
+      <div className="grade-cartoes" aria-busy={lista.carregando}>
         {lista.itens.map((p) => (
           <article key={p.id} className="cartao produto">
             <header>
@@ -81,7 +89,7 @@ export function Produtos() {
               {p.materiais.length > 0 && (
                 <button
                   type="button"
-                  className="botao botao--pequeno"
+                  className="botao botao--secundario botao--pequeno"
                   onClick={() => setProducao(p)}
                 >
                   Registrar produção
@@ -129,6 +137,7 @@ export function Produtos() {
           }}
         />
       )}
+      {dialogo}
     </>
   );
 }

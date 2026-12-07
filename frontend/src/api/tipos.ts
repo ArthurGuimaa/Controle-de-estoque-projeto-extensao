@@ -1,6 +1,6 @@
 // Tipos das respostas da API (espelham as entidades do back-end).
 
-export type Perfil = 'ADMIN' | 'OPERADOR';
+export type Perfil = 'ADMIN' | 'OPERADOR' | 'CLIENTE';
 export type UnidadeMedida =
   'METRO' | 'CENTIMETRO' | 'UNIDADE' | 'CARRETEL' | 'ROLO' | 'PACOTE' | 'GRAMA';
 export type TipoMovimentacao = 'ENTRADA' | 'SAIDA' | 'AJUSTE';
@@ -23,6 +23,7 @@ export interface Usuario {
   id: number;
   nome: string;
   email: string;
+  telefone: string | null;
   perfil: Perfil;
   ativo: boolean;
   criadoEm: string;
@@ -141,9 +142,11 @@ export interface EncomendasPorMes {
 }
 
 /** O que o cliente vê ao acompanhar o pedido pela página pública (sem dados pessoais). */
-export interface ConsultaEncomenda {
+/** O que o cliente vê dos próprios pedidos (sem telefone e sem observações internas). */
+export interface EncomendaDoCliente {
   id: number;
+  descricao: string;
   status: StatusEncomenda;
   criadoEm: string;
-  produto: string | null;
+  produto: Referencia | null;
 }

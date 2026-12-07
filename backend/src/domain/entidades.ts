@@ -4,6 +4,7 @@ export interface Usuario {
   id: number;
   nome: string;
   email: string;
+  telefone: string | null;
   perfil: Perfil;
   ativo: boolean;
   criadoEm: Date;
@@ -89,6 +90,17 @@ export interface Encomenda {
   status: StatusEncomenda;
   consentimento: boolean;
   observacaoInterna: string | null;
+  criadoEm: Date;
+  produto: Referencia | null;
+  /** cliente que fez o pedido pela conta dele (null nos pedidos antigos, feitos sem conta) */
+  clienteId: number | null;
+}
+
+/** O que o cliente vê dos próprios pedidos: sem telefone e sem observações internas da equipe. */
+export interface EncomendaDoCliente {
+  id: number;
+  descricao: string;
+  status: StatusEncomenda;
   criadoEm: Date;
   produto: Referencia | null;
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, api, definirAoExpirarSessao, tokenStorage } from '../api/client';
 import type { Usuario } from '../api/tipos';
-import { AuthContext, type AuthContextValor } from './authContexto';
+import { AuthContext, type AuthContextValor, type DadosCadastro } from './authContexto';
 
 const CHAVE_USUARIO = 'estoque-costura:usuario';
 
@@ -48,25 +48,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setCarregando(false));
   }, [sair]);
 
-  const entrar = useCallback(async (email: string, senha: string) => {
-    const resposta = await api.post<{ token: string; usuario: Usuario }>('/auth/login', {
-      email,
-      senha,
-    });
+  /** Guarda a sessão depois de um login ou cadastro bem-sucedido. */
+  const iniciarSessao = useCallback((resposta: { token: string; usuario: Usuario }) => {
     tokenStorage.salvar(resposta.token);
     guardarUsuario(resposta.usuario);
     setUsuario(resposta.usuario);
+    return resposta.usuario;
   }, []);
+
+  const entrar = useCallback(
+    async (email: string, senha: string) =>
+      iniciarSessao(
+        await api.post<{ token: string; usuario: Usuario }>('/auth/login', { email, senha }),
+      ),
+    [iniciarSessao],
+  );
+
+  const cadastrar = useCallback(
+    async (dados: DadosCadastro) =>
+      iniciarSessao(await api.post<{ token: string; usuario: Usuario }>('/auth/cadastro', dados)),
+    [iniciarSessao],
+  );
 
   const valor = useMemo<AuthContextValor>(
     () => ({
       usuario,
       carregando,
       entrar,
+      cadastrar,
       sair,
       temPerfil: (...perfis) => Boolean(usuario && perfis.includes(usuario.perfil)),
     }),
-    [usuario, carregando, entrar, sair],
+    [usuario, carregando, entrar, cadastrar, sair],
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

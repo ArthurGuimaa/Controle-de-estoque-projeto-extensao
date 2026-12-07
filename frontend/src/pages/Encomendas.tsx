@@ -7,7 +7,7 @@ import {
   CabecalhoPagina,
   Campo,
   CampoBusca,
-  Carregando,
+  EsqueletoLista,
   Modal,
   Paginacao,
   StatusBadge,
@@ -15,8 +15,10 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { useListaPaginada } from '../hooks/useListaPaginada';
 import { PROXIMOS_STATUS, STATUS_ENCOMENDA, formatarData } from '../utils/formatar';
+import { useConfirmacao } from '../hooks/useConfirmacao';
 
 export function Encomendas() {
+  const { confirmar, dialogo } = useConfirmacao();
   const { temPerfil } = useAuth();
   const [parametros, setParametros] = useSearchParams();
   const status = (parametros.get('status') ?? '') as StatusEncomenda | '';
@@ -25,8 +27,13 @@ export function Encomendas() {
   const [erro, setErro] = useState<string | null>(null);
 
   async function excluir(e: Encomenda) {
-    if (!confirm(`Excluir a encomenda de ${e.nomeCliente}? Os dados pessoais serão apagados.`))
-      return;
+    const ok = await confirmar({
+      titulo: 'Excluir encomenda',
+      mensagem: `Excluir a encomenda de ${e.nomeCliente}? Os dados pessoais serão apagados.`,
+      textoConfirmar: 'Excluir',
+      perigo: true,
+    });
+    if (!ok) return;
     try {
       await api.delete(`/encomendas/${e.id}`);
       lista.recarregar();
@@ -62,8 +69,12 @@ export function Encomendas() {
         </select>
       </div>
       <Alerta>{lista.erro ?? erro}</Alerta>
-      {lista.carregando && <Carregando />}
-      <table className="tabela">
+      {lista.carregando && lista.itens.length === 0 && <EsqueletoLista />}
+      <table
+        className="tabela"
+        aria-busy={lista.carregando}
+        hidden={lista.carregando && lista.itens.length === 0}
+      >
         <thead>
           <tr>
             <th>Recebida em</th>
@@ -85,7 +96,11 @@ export function Encomendas() {
               <td data-rotulo="Pedido">
                 {e.produto && <strong>{e.produto.nome}: </strong>}
                 {e.descricao}
-                {e.observacaoInterna && <div className="texto-suave">📝 {e.observacaoInterna}</div>}
+                {e.observacaoInterna && (
+                  <div className="texto-suave">
+                    <span aria-hidden="true">📝</span> {e.observacaoInterna}
+                  </div>
+                )}
               </td>
               <td data-rotulo="Situação">
                 <StatusBadge status={e.status} />
@@ -94,7 +109,7 @@ export function Encomendas() {
                 {PROXIMOS_STATUS[e.status].length > 0 && (
                   <button
                     type="button"
-                    className="botao botao--pequeno"
+                    className="botao botao--secundario botao--pequeno"
                     onClick={() => setSelecionada(e)}
                   >
                     Atualizar
@@ -134,6 +149,7 @@ export function Encomendas() {
           }}
         />
       )}
+      {dialogo}
     </>
   );
 }
@@ -151,8 +167,13 @@ function ModalStatus({
   const [status, setStatus] = useState<StatusEncomenda>(opcoes[0]);
   const [observacao, setObservacao] = useState(encomenda.observacaoInterna ?? '');
   const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
   async function salvar() {
+    // evita mandar o mesmo PATCH duas vezes num clique duplo
+    if (enviando) return;
+    setEnviando(true);
+    setErro(null);
     try {
       await api.patch(`/encomendas/${encomenda.id}/status`, {
         status,
@@ -161,6 +182,7 @@ function ModalStatus({
       aoSalvar();
     } catch (e) {
       setErro((e as Error).message);
+      setEnviando(false);
     }
   }
 
@@ -191,8 +213,8 @@ function ModalStatus({
         <button type="button" className="botao botao--secundario" onClick={aoFechar}>
           Cancelar
         </button>
-        <button type="button" className="botao" onClick={salvar}>
-          Salvar
+        <button type="button" className="botao" onClick={salvar} disabled={enviando}>
+          {enviando ? 'Salvando...' : 'Salvar'}
         </button>
       </div>
     </Modal>

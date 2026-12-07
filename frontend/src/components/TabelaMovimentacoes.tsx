@@ -5,12 +5,14 @@ import { TIPOS_MOVIMENTACAO, formatarData, formatarNumero } from '../utils/forma
 interface Props {
   itens: Movimentacao[];
   mostrarMaterial?: boolean;
+  /** Enquanto busca a próxima página, a tabela atual fica esmaecida. */
+  atualizando?: boolean;
 }
 
-export function TabelaMovimentacoes({ itens, mostrarMaterial = true }: Props) {
+export function TabelaMovimentacoes({ itens, mostrarMaterial = true, atualizando = false }: Props) {
   if (itens.length === 0) return <p className="vazio">Nenhuma movimentação encontrada.</p>;
   return (
-    <table className="tabela">
+    <table className="tabela" aria-busy={atualizando}>
       <thead>
         <tr>
           <th>Data</th>

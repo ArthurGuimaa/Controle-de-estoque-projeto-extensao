@@ -2,16 +2,21 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Alerta, Campo } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useFormulario } from '../hooks/useFormulario';
+import { useTitulo } from '../hooks/useTitulo';
+import { NOME_ATELIE } from '../utils/config';
 import { esquemaLogin } from '../utils/esquemas';
+import { destinoAposEntrar } from '../utils/rotas';
 
+/** Login único: clientes vão para os pedidos deles; a equipe vai para a área interna. */
 export function Login() {
   const { usuario, entrar } = useAuth();
   const navegar = useNavigate();
   const local = useLocation();
-  const destino = (local.state as { de?: string } | null)?.de ?? '/painel';
+  const pedido = (local.state as { de?: string } | null)?.de;
   const form = useFormulario(esquemaLogin, { email: '', senha: '' });
+  useTitulo('Entrar');
 
-  if (usuario) return <Navigate to={destino} replace />;
+  if (usuario) return <Navigate to={destinoAposEntrar(usuario, pedido)} replace />;
 
   return (
     <div className="tela-login">
@@ -21,13 +26,17 @@ export function Login() {
         onSubmit={(e) => {
           e.preventDefault();
           form.enviar(async ({ email, senha }) => {
-            await entrar(email, senha);
-            navegar(destino, { replace: true });
+            const quem = await entrar(email, senha);
+            navegar(destinoAposEntrar(quem, pedido), { replace: true });
           });
         }}
       >
-        <h1>🧵 Ateliê · Estoque</h1>
-        <p className="texto-suave">Entre para gerenciar materiais, produção e encomendas.</p>
+        <h1>
+          <span aria-hidden="true">🧵</span> {NOME_ATELIE}
+        </h1>
+        <p className="texto-suave">
+          Entre para fazer e acompanhar seus pedidos. A equipe do ateliê entra por aqui também.
+        </p>
         <Alerta>{form.erros.geral}</Alerta>
         <Campo rotulo="E-mail" erro={form.erros.email}>
           <input
@@ -48,8 +57,14 @@ export function Login() {
         <button type="submit" className="botao" disabled={form.enviando}>
           {form.enviando ? 'Entrando...' : 'Entrar'}
         </button>
+        <p className="tela-login__rodape">
+          Ainda não tem conta?{' '}
+          <Link to="/cadastro" state={{ de: pedido }}>
+            Criar minha conta
+          </Link>
+        </p>
         <Link to="/" className="link-suave">
-          ← Voltar para a página do ateliê
+          ← Voltar para a vitrine
         </Link>
       </form>
     </div>

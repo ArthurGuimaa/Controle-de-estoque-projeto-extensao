@@ -1,23 +1,38 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api/client';
-import type { ConsultaEncomenda, Pagina, ProdutoPublico } from '../../api/tipos';
-import { Alerta, Campo, CampoBusca, Carregando, Paginacao, StatusBadge } from '../../components/ui';
+import type { EncomendaDoCliente, Pagina, ProdutoPublico } from '../../api/tipos';
+import { Alerta, Campo, CampoBusca, Carregando, Paginacao } from '../../components/ui';
+import { useAuth } from '../../hooks/useAuth';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useFormulario } from '../../hooks/useFormulario';
 import { useRecurso } from '../../hooks/useRecurso';
+import { useTitulo } from '../../hooks/useTitulo';
 import { CONTATO_ATELIE, NOME_ATELIE } from '../../utils/config';
-import { esquemaConsultaEncomenda, esquemaEncomenda } from '../../utils/esquemas';
-import { formatarData, formatarMoeda } from '../../utils/formatar';
+import { esquemaEncomenda } from '../../utils/esquemas';
+import { formatarMoeda } from '../../utils/formatar';
 
-const VAZIO = { nomeCliente: '', telefone: '', descricao: '', produtoId: '', consentimento: false };
+const VAZIO = { descricao: '', produtoId: '' };
 const POR_PAGINA = 6;
 
 const textoPreco = (p: ProdutoPublico) =>
   p.preco !== null ? `a partir de ${formatarMoeda(p.preco)}` : 'sob orçamento';
 
-/** Página pública (sem login): catálogo, formulário de pedido e acompanhamento do pedido. */
+/**
+ * Vitrine (aberta a todos): catálogo e "como funciona".
+ * Fazer pedido e acompanhar pedidos exigem a conta de cliente.
+ */
 export function PaginaPublica() {
+  useTitulo();
+  const { usuario } = useAuth();
+  const ehCliente = usuario?.perfil === 'CLIENTE';
+  const { hash } = useLocation();
+
+  // ao voltar do login/cadastro para "/#encomenda", rola até o formulário
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   const [pagina, setPagina] = useState(1);
   const [busca, setBusca] = useState('');
   const buscaAtrasada = useDebounce(busca);
@@ -59,9 +74,9 @@ export function PaginaPublica() {
           <a href="#encomenda" className="botao">
             Fazer um pedido
           </a>
-          <a href="#acompanhar" className="botao botao--secundario">
-            Acompanhar meu pedido
-          </a>
+          <Link to="/meus-pedidos" className="botao botao--secundario">
+            Acompanhar meus pedidos
+          </Link>
         </div>
       </section>
 
@@ -138,11 +153,17 @@ export function PaginaPublica() {
 
       <section id="encomenda" className="cartao encomenda">
         <h2>Faça seu pedido</h2>
-        {protocolo ? (
+        {!usuario ? (
+          <ConviteEntrar />
+        ) : !ehCliente ? (
+          <p className="texto-suave">
+            Você entrou com uma conta da equipe do ateliê. Os pedidos são feitos pelas contas de
+            cliente. <Link to="/painel">Ir para a área interna</Link>
+          </p>
+        ) : protocolo ? (
           <Alerta tipo="sucesso">
             <strong>Pedido nº {protocolo} recebido!</strong> Vamos entrar em contato pelo telefone
-            informado. Anote o número do pedido: com ele e o seu telefone você acompanha a situação
-            em <a href="#acompanhar">Acompanhar meu pedido</a>.{' '}
+            da sua conta. Acompanhe a situação em <Link to="/meus-pedidos">Meus pedidos</Link>.{' '}
             <button type="button" className="link-botao" onClick={() => setProtocolo(null)}>
               Fazer outro pedido
             </button>
@@ -154,31 +175,17 @@ export function PaginaPublica() {
             onSubmit={(e) => {
               e.preventDefault();
               form.enviar(async (dados) => {
-                const r = await api.post<{ id: number }>('/publico/encomendas', dados);
+                const r = await api.post<EncomendaDoCliente>('/cliente/encomendas', dados);
                 form.redefinir();
                 setProtocolo(r.id);
               });
             }}
           >
             <Alerta>{erros.geral}</Alerta>
-            <div className="grade-2">
-              <Campo rotulo="Seu nome" erro={erros.nomeCliente} obrigatorio>
-                <input
-                  autoComplete="name"
-                  value={valores.nomeCliente}
-                  onChange={(e) => alterar('nomeCliente', e.target.value)}
-                />
-              </Campo>
-              <Campo rotulo="Telefone / WhatsApp" erro={erros.telefone} obrigatorio>
-                <input
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder="(62) 99999-0000"
-                  value={valores.telefone}
-                  onChange={(e) => alterar('telefone', e.target.value)}
-                />
-              </Campo>
-            </div>
+            <p className="texto-suave">
+              Pedido em nome de <strong>{usuario.nome}</strong> · telefone{' '}
+              <strong>{usuario.telefone}</strong>
+            </p>
             <Campo
               rotulo="Modelo ou serviço"
               erro={erros.produtoId}
@@ -218,29 +225,6 @@ export function PaginaPublica() {
                 onChange={(e) => alterar('descricao', e.target.value)}
               />
             </Campo>
-
-            <div className="aviso-privacidade">
-              <strong>Aviso de privacidade (LGPD)</strong>
-              <p>
-                Pedimos só seu <strong>nome</strong> e <strong>telefone</strong> para responder a
-                este pedido. Eles não são compartilhados com ninguém e podem ser apagados quando
-                você pedir.{' '}
-                <Link to="/privacidade" target="_blank">
-                  Leia o aviso completo
-                </Link>
-                .
-              </p>
-              <label className={`checkbox ${erros.consentimento ? 'campo--erro' : ''}`}>
-                <input
-                  type="checkbox"
-                  checked={valores.consentimento}
-                  onChange={(e) => alterar('consentimento', e.target.checked)}
-                />
-                Li e concordo com o uso dos meus dados para atender este pedido.
-              </label>
-              {erros.consentimento && <small className="campo__erro">{erros.consentimento}</small>}
-            </div>
-
             <button type="submit" className="botao" disabled={form.enviando}>
               {form.enviando ? 'Enviando...' : 'Enviar pedido'}
             </button>
@@ -248,7 +232,17 @@ export function PaginaPublica() {
         )}
       </section>
 
-      <AcompanharPedido />
+      <section id="acompanhar" className="cartao encomenda">
+        <h2>Acompanhar meus pedidos</h2>
+        <p className="texto-suave">
+          {ehCliente
+            ? 'Veja a situação de todos os seus pedidos num só lugar.'
+            : 'Entre na sua conta para ver a situação de todos os seus pedidos.'}
+        </p>
+        <Link to="/meus-pedidos" className="botao botao--secundario">
+          {ehCliente ? 'Ver meus pedidos' : 'Entrar e ver meus pedidos'}
+        </Link>
+      </section>
 
       {CONTATO_ATELIE && (
         <section className="cartao contato">
@@ -263,79 +257,23 @@ export function PaginaPublica() {
   );
 }
 
-/** Cliente consulta a situação do pedido com o número e o telefone (sem login). */
-function AcompanharPedido() {
-  const form = useFormulario(esquemaConsultaEncomenda, { id: '', telefone: '' });
-  const { valores, erros, alterar } = form;
-  const [resultado, setResultado] = useState<ConsultaEncomenda | null>(null);
-
+/** Para quem ainda não entrou: convite para entrar ou criar a conta antes de pedir. */
+function ConviteEntrar() {
+  const voltarPara = { de: '/#encomenda' };
   return (
-    <section id="acompanhar" className="cartao encomenda">
-      <h2>Acompanhar meu pedido</h2>
-      <p className="texto-suave">
-        Informe o número que apareceu quando você enviou o pedido e o mesmo telefone usado nele.
+    <div className="convite-entrar">
+      <p>
+        Para fazer um pedido, entre na sua conta. Assim você acompanha a situação de cada pedido sem
+        precisar guardar números.
       </p>
-      <form
-        noValidate
-        className="formulario"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setResultado(null);
-          form.enviar(async (dados) => {
-            setResultado(await api.post<ConsultaEncomenda>('/publico/encomendas/consulta', dados));
-          });
-        }}
-      >
-        <Alerta>
-          {erros.geral &&
-            (erros.geral.includes('não encontrad')
-              ? 'Não encontramos um pedido com esse número e telefone. Confira os dados.'
-              : erros.geral)}
-        </Alerta>
-        <div className="grade-2">
-          <Campo rotulo="Número do pedido" erro={erros.id} obrigatorio>
-            <input
-              inputMode="numeric"
-              placeholder="Ex.: 12"
-              value={valores.id}
-              onChange={(e) => alterar('id', e.target.value)}
-            />
-          </Campo>
-          <Campo rotulo="Telefone usado no pedido" erro={erros.telefone} obrigatorio>
-            <input
-              type="tel"
-              autoComplete="tel"
-              placeholder="(62) 99999-0000"
-              value={valores.telefone}
-              onChange={(e) => alterar('telefone', e.target.value)}
-            />
-          </Campo>
-        </div>
-        <button type="submit" className="botao botao--secundario" disabled={form.enviando}>
-          {form.enviando ? 'Consultando...' : 'Consultar'}
-        </button>
-      </form>
-      {resultado && (
-        <div className="resultado-consulta" role="status">
-          <p>
-            Pedido <strong>nº {resultado.id}</strong>
-            {resultado.produto && <> · {resultado.produto}</>} · feito em{' '}
-            {formatarData(resultado.criadoEm, false)}
-          </p>
-          <p>
-            Situação: <StatusBadge status={resultado.status} />
-          </p>
-          <p className="texto-suave">{DESCRICAO_STATUS[resultado.status]}</p>
-        </div>
-      )}
-    </section>
+      <div className="botoes botoes--inicio">
+        <Link to="/login" state={voltarPara} className="botao">
+          Entrar
+        </Link>
+        <Link to="/cadastro" state={voltarPara} className="botao botao--secundario">
+          Criar minha conta
+        </Link>
+      </div>
+    </div>
   );
 }
-
-const DESCRICAO_STATUS: Record<ConsultaEncomenda['status'], string> = {
-  RECEBIDA: 'Recebemos seu pedido e vamos entrar em contato para combinar os detalhes.',
-  EM_PRODUCAO: 'Sua peça está sendo feita.',
-  PRONTA: 'Sua peça está pronta! Combine a retirada ou entrega com a gente.',
-  ENTREGUE: 'Pedido entregue. Obrigado pela preferência!',
-  CANCELADA: 'Este pedido foi cancelado. Em caso de dúvida, fale com a gente.',
-};

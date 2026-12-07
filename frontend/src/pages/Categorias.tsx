@@ -6,7 +6,7 @@ import {
   CabecalhoPagina,
   Campo,
   CampoBusca,
-  Carregando,
+  EsqueletoLista,
   Modal,
   Paginacao,
 } from '../components/ui';
@@ -14,15 +14,23 @@ import { useAuth } from '../hooks/useAuth';
 import { useFormulario } from '../hooks/useFormulario';
 import { useListaPaginada } from '../hooks/useListaPaginada';
 import { esquemaCategoria } from '../utils/esquemas';
+import { useConfirmacao } from '../hooks/useConfirmacao';
 
 export function Categorias() {
+  const { confirmar, dialogo } = useConfirmacao();
   const ehAdmin = useAuth().temPerfil('ADMIN');
   const lista = useListaPaginada<Categoria>('/categorias');
   const [editando, setEditando] = useState<Categoria | 'nova' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   async function excluir(c: Categoria) {
-    if (!confirm(`Excluir a categoria "${c.nome}"?`)) return;
+    const ok = await confirmar({
+      titulo: 'Excluir categoria',
+      mensagem: `Excluir a categoria "${c.nome}"?`,
+      textoConfirmar: 'Excluir',
+      perigo: true,
+    });
+    if (!ok) return;
     try {
       await api.delete(`/categorias/${c.id}`);
       setErro(null);
@@ -45,8 +53,12 @@ export function Categorias() {
         <CampoBusca valor={lista.busca} aoMudar={lista.setBusca} placeholder="Buscar categoria" />
       </div>
       <Alerta>{lista.erro ?? erro}</Alerta>
-      {lista.carregando && <Carregando />}
-      <table className="tabela">
+      {lista.carregando && lista.itens.length === 0 && <EsqueletoLista />}
+      <table
+        className="tabela"
+        aria-busy={lista.carregando}
+        hidden={lista.carregando && lista.itens.length === 0}
+      >
         <thead>
           <tr>
             <th>Nome</th>
@@ -104,6 +116,7 @@ export function Categorias() {
           }}
         />
       )}
+      {dialogo}
     </>
   );
 }

@@ -36,7 +36,11 @@ export const PROXIMOS_STATUS: Record<StatusEncomenda, StatusEncomenda[]> = {
 export const PERFIS: Record<Perfil, string> = {
   ADMIN: 'Administrador(a)',
   OPERADOR: 'Operador(a)',
+  CLIENTE: 'Cliente',
 };
+
+/** Perfis da equipe do ateliê: só eles entram na área interna. */
+export const PERFIS_EQUIPE: Perfil[] = ['ADMIN', 'OPERADOR'];
 
 const moedaFormatador = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const numeroFormatador = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });

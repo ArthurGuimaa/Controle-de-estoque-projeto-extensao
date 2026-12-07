@@ -6,7 +6,7 @@ import {
   CabecalhoPagina,
   Campo,
   CampoBusca,
-  Carregando,
+  EsqueletoLista,
   Modal,
   Paginacao,
 } from '../components/ui';
@@ -14,15 +14,23 @@ import { useAuth } from '../hooks/useAuth';
 import { useFormulario } from '../hooks/useFormulario';
 import { useListaPaginada } from '../hooks/useListaPaginada';
 import { esquemaFornecedor } from '../utils/esquemas';
+import { useConfirmacao } from '../hooks/useConfirmacao';
 
 export function Fornecedores() {
+  const { confirmar, dialogo } = useConfirmacao();
   const ehAdmin = useAuth().temPerfil('ADMIN');
   const lista = useListaPaginada<Fornecedor>('/fornecedores');
   const [editando, setEditando] = useState<Fornecedor | 'novo' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   async function excluir(f: Fornecedor) {
-    if (!confirm(`Excluir o fornecedor "${f.nome}"?`)) return;
+    const ok = await confirmar({
+      titulo: 'Excluir fornecedor',
+      mensagem: `Excluir o fornecedor "${f.nome}"?`,
+      textoConfirmar: 'Excluir',
+      perigo: true,
+    });
+    if (!ok) return;
     try {
       await api.delete(`/fornecedores/${f.id}`);
       lista.recarregar();
@@ -44,8 +52,12 @@ export function Fornecedores() {
         <CampoBusca valor={lista.busca} aoMudar={lista.setBusca} placeholder="Buscar fornecedor" />
       </div>
       <Alerta>{lista.erro ?? erro}</Alerta>
-      {lista.carregando && <Carregando />}
-      <table className="tabela">
+      {lista.carregando && lista.itens.length === 0 && <EsqueletoLista />}
+      <table
+        className="tabela"
+        aria-busy={lista.carregando}
+        hidden={lista.carregando && lista.itens.length === 0}
+      >
         <thead>
           <tr>
             <th>Nome</th>
@@ -105,6 +117,7 @@ export function Fornecedores() {
           }}
         />
       )}
+      {dialogo}
     </>
   );
 }

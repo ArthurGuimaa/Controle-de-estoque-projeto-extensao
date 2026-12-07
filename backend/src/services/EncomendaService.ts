@@ -1,12 +1,17 @@
-import type { Encomenda } from '../domain/entidades.js';
-import { NaoEncontradoError, RegraDeNegocioError, ValidacaoError } from '../domain/erros.js';
-import type { PaginatedResult } from '../domain/PaginatedResult.js';
-import { StatusEncomenda } from '../domain/tipos.js';
+import type { Encomenda, EncomendaDoCliente } from '../domain/entidades.js';
+import {
+  AcessoNegadoError,
+  NaoEncontradoError,
+  RegraDeNegocioError,
+  ValidacaoError,
+} from '../domain/erros.js';
+import type { FiltroBusca, PaginatedResult } from '../domain/PaginatedResult.js';
+import { Perfil, StatusEncomenda } from '../domain/tipos.js';
 import type {
-  EncomendaCriarDados,
   FiltroEncomenda,
   IEncomendaRepository,
   IProdutoRepository,
+  IUsuarioRepository,
 } from '../repositories/interfaces/index.js';
 
 /** Para quais status cada encomenda pode ir a partir do status atual. */
@@ -18,21 +23,28 @@ export const TRANSICOES_STATUS: Record<StatusEncomenda, StatusEncomenda[]> = {
   CANCELADA: [],
 };
 
-/** O que a página pública mostra ao cliente que consulta o próprio pedido. */
-export interface ConsultaPublicaEncomenda {
-  id: number;
-  status: StatusEncomenda;
-  criadoEm: Date;
-  produto: string | null;
+/** O que o cliente informa ao fazer um pedido (nome e telefone vêm da conta dele). */
+export interface NovoPedidoCliente {
+  descricao: string;
+  produtoId?: number | null;
 }
 
-/** "(62) 99999-0000" e "62999990000" são o mesmo telefone. */
-const somenteDigitos = (telefone: string) => telefone.replace(/\D/g, '');
+/** Tira do pedido o que é só da equipe (telefone, observações internas). */
+function paraCliente(e: Encomenda): EncomendaDoCliente {
+  return {
+    id: e.id,
+    descricao: e.descricao,
+    status: e.status,
+    criadoEm: e.criadoEm,
+    produto: e.produto,
+  };
+}
 
 export class EncomendaService {
   constructor(
     private readonly encomendas: IEncomendaRepository,
     private readonly produtos: IProdutoRepository,
+    private readonly usuarios: IUsuarioRepository,
   ) {}
 
   listar(filtro: FiltroEncomenda): Promise<PaginatedResult<Encomenda>> {
@@ -45,11 +57,18 @@ export class EncomendaService {
     return encomenda;
   }
 
-  /** Pedido feito pela página pública, sem login. Exige o aceite do aviso de privacidade (LGPD). */
-  async criarPublica(dados: EncomendaCriarDados): Promise<{ id: number; status: StatusEncomenda }> {
-    if (!dados.consentimento) {
+  /**
+   * Pedido feito pelo cliente logado na vitrine. O nome e o telefone vêm da conta,
+   * e o aceite do aviso de privacidade (LGPD) foi dado ao criar a conta.
+   */
+  async criarDoCliente(clienteId: number, dados: NovoPedidoCliente): Promise<EncomendaDoCliente> {
+    const cliente = await this.usuarios.buscarPorId(clienteId);
+    if (!cliente || !cliente.ativo || cliente.perfil !== Perfil.CLIENTE) {
+      throw new AcessoNegadoError('Só clientes podem fazer pedidos pela vitrine.');
+    }
+    if (!cliente.telefone) {
       throw new ValidacaoError(
-        'É preciso concordar com o aviso de privacidade para enviar o pedido.',
+        'Cadastre um telefone na sua conta para o ateliê poder falar com você.',
       );
     }
     if (dados.produtoId) {
@@ -57,27 +76,24 @@ export class EncomendaService {
       if (!produto || !produto.visivelPublico)
         throw new NaoEncontradoError('Produto', dados.produtoId);
     }
-    const encomenda = await this.encomendas.criar(dados);
-    // a resposta pública não devolve dados pessoais
-    return { id: encomenda.id, status: encomenda.status };
+    const encomenda = await this.encomendas.criar({
+      nomeCliente: cliente.nome,
+      telefone: cliente.telefone,
+      descricao: dados.descricao,
+      produtoId: dados.produtoId ?? null,
+      consentimento: true,
+      clienteId: cliente.id,
+    });
+    return paraCliente(encomenda);
   }
 
-  /**
-   * Cliente acompanha o pedido pela página pública usando o número do pedido e o telefone.
-   * Só devolve a situação (nada de nome, telefone ou observações internas).
-   * Pedido inexistente e telefone errado dão a mesma resposta, para não revelar quais números existem.
-   */
-  async consultarPublica(id: number, telefone: string): Promise<ConsultaPublicaEncomenda> {
-    const encomenda = await this.encomendas.buscarPorId(id);
-    if (!encomenda || somenteDigitos(encomenda.telefone) !== somenteDigitos(telefone)) {
-      throw new NaoEncontradoError('Pedido', id);
-    }
-    return {
-      id: encomenda.id,
-      status: encomenda.status,
-      criadoEm: encomenda.criadoEm,
-      produto: encomenda.produto?.nome ?? null,
-    };
+  /** O cliente acompanha só os próprios pedidos, sem os dados internos da equipe. */
+  async listarDoCliente(
+    clienteId: number,
+    filtro: FiltroBusca,
+  ): Promise<PaginatedResult<EncomendaDoCliente>> {
+    const pagina = await this.encomendas.listar({ ...filtro, clienteId });
+    return pagina.map(paraCliente);
   }
 
   async atualizarStatus(

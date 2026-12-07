@@ -15,7 +15,7 @@ export function Painel() {
 
   return (
     <>
-      <CabecalhoPagina titulo={`Olá, ${usuario?.nome.split(' ')[0]}!`} />
+      <CabecalhoPagina titulo={`Olá, ${usuario?.nome.split(' ')[0]}!`} tituloAba="Painel" />
       <Alerta>{resumo.erro}</Alerta>
       {resumo.dados ? (
         <section className="cards-resumo">
@@ -42,10 +42,14 @@ export function Painel() {
 
       <div className="grade-2">
         <section className="cartao">
-          <h2>⚠️ Precisa comprar</h2>
+          <h2>
+            <span aria-hidden="true">⚠️</span> Precisa comprar
+          </h2>
           {baixos.carregando && <Carregando />}
           {baixos.dados?.itens.length === 0 && (
-            <p className="texto-suave">Nenhum material com estoque baixo. 🎉</p>
+            <p className="texto-suave">
+              Nenhum material com estoque baixo. <span aria-hidden="true">🎉</span>
+            </p>
           )}
           <ul className="lista-simples">
             {baixos.dados?.itens.map((m) => (
@@ -64,7 +68,9 @@ export function Painel() {
         </section>
 
         <section className="cartao">
-          <h2>📦 Encomendas por situação</h2>
+          <h2>
+            <span aria-hidden="true">📦</span> Encomendas por situação
+          </h2>
           {porStatus.carregando && <Carregando />}
           <ul className="lista-simples">
             {porStatus.dados?.map((s) => (

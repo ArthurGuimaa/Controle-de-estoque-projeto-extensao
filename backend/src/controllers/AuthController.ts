@@ -15,6 +15,14 @@ export class AuthController {
     res.json(await this.authService.login(email, senha));
   };
 
+  cadastro = async (req: Request, res: Response) => {
+    const { consentimento: _aceite, ...dados } = esquemas.validar(
+      esquemas.cadastroCliente,
+      req.body,
+    );
+    res.status(201).json(await this.authService.cadastrarCliente(dados));
+  };
+
   eu = async (req: Request, res: Response) => {
     res.json(await this.usuarioService.buscar(usuarioLogado(req).id));
   };

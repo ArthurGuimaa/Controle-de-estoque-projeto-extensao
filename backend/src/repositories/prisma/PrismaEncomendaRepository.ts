@@ -23,6 +23,7 @@ function mapear(e: EncomendaDb): Encomenda {
     observacaoInterna: e.observacaoInterna,
     criadoEm: e.criadoEm,
     produto: e.produto,
+    clienteId: e.clienteId,
   };
 }
 
@@ -33,6 +34,7 @@ export class PrismaEncomendaRepository implements IEncomendaRepository {
     const contem = textoContem(filtro.busca);
     const where: Prisma.EncomendaWhereInput = {
       status: filtro.status,
+      clienteId: filtro.clienteId,
       ...(contem && { OR: [{ nomeCliente: contem }, { descricao: contem }] }),
     };
     const [itens, total] = await Promise.all([

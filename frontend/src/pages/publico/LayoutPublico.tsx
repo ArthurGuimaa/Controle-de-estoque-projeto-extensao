@@ -1,19 +1,32 @@
 import { Link, Outlet } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { CONTATO_ATELIE, NOME_ATELIE } from '../../utils/config';
+import { PERFIS_EQUIPE } from '../../utils/formatar';
 
 export function LayoutPublico() {
+  const { usuario, sair, temPerfil } = useAuth();
+  const ehEquipe = temPerfil(...PERFIS_EQUIPE);
+
   return (
     <div className="publico">
       <header className="publico__topo">
         <Link to="/" className="publico__marca">
-          🧵 {NOME_ATELIE}
+          <span aria-hidden="true">🧵</span> {NOME_ATELIE}
         </Link>
-        <nav>
+        <nav aria-label="Menu da vitrine">
           <a href="/#encomenda">Fazer pedido</a>
-          <a href="/#acompanhar">Acompanhar pedido</a>
-          <Link to="/login" className="link-suave">
-            Área interna
-          </Link>
+          {ehEquipe ? (
+            <Link to="/painel">Área interna</Link>
+          ) : (
+            <Link to="/meus-pedidos">Meus pedidos</Link>
+          )}
+          {usuario ? (
+            <button type="button" className="link-botao link-suave" onClick={sair}>
+              Sair
+            </button>
+          ) : (
+            <Link to="/login">Entrar</Link>
+          )}
         </nav>
       </header>
       <main className="publico__conteudo">

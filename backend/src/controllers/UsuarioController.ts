@@ -7,7 +7,7 @@ export class UsuarioController {
   constructor(private readonly service: UsuarioService) {}
 
   listar = async (req: Request, res: Response) => {
-    res.json(await this.service.listar(esquemas.validar(esquemas.paginacao, req.query)));
+    res.json(await this.service.listar(esquemas.validar(esquemas.filtroUsuario, req.query)));
   };
 
   buscar = async (req: Request, res: Response) => {

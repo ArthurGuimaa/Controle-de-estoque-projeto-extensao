@@ -1,12 +1,20 @@
 import type { Usuario } from '../domain/entidades.js';
-import { NaoAutenticadoError, ValidacaoError } from '../domain/erros.js';
-import type { UsuarioAutenticado } from '../domain/tipos.js';
+import { ConflitoError, NaoAutenticadoError, ValidacaoError } from '../domain/erros.js';
+import { Perfil, type UsuarioAutenticado } from '../domain/tipos.js';
 import type { IPasswordHasher, ITokenService } from '../infra/seguranca.js';
 import type { IUsuarioRepository } from '../repositories/interfaces/index.js';
 
 export interface ResultadoLogin {
   token: string;
   usuario: Usuario;
+}
+
+/** Dados que o próprio cliente informa ao criar a conta na vitrine. */
+export interface NovoCliente {
+  nome: string;
+  email: string;
+  telefone: string;
+  senha: string;
 }
 
 export class AuthService {
@@ -28,6 +36,26 @@ export class AuthService {
     }
     const { senhaHash: _senhaHash, ...dados } = usuario;
     return { token: this.tokens.gerar(dados), usuario: dados };
+  }
+
+  /**
+   * Cliente cria a própria conta na vitrine e já sai logado.
+   * A conta nasce sempre com o perfil CLIENTE: quem se cadastra nunca vira equipe.
+   */
+  async cadastrarCliente(dados: NovoCliente): Promise<ResultadoLogin> {
+    if (await this.usuarios.buscarPorEmailComSenha(dados.email.trim())) {
+      throw new ConflitoError(
+        'Já existe uma conta com este e-mail. Entre com ela ou use outro e-mail.',
+      );
+    }
+    const usuario = await this.usuarios.criar({
+      nome: dados.nome.trim(),
+      email: dados.email.trim(),
+      telefone: dados.telefone.trim(),
+      perfil: Perfil.CLIENTE,
+      senhaHash: await this.hasher.gerarHash(dados.senha),
+    });
+    return { token: this.tokens.gerar(usuario), usuario };
   }
 
   /** Valida o token e confere se o usuário ainda existe e está ativo. */

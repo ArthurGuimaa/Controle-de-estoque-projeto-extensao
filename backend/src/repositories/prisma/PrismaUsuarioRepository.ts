@@ -1,7 +1,8 @@
 import type { Prisma, Usuario as UsuarioDb } from '@prisma/client';
 import type { Usuario, UsuarioComSenha } from '../../domain/entidades.js';
-import { type FiltroBusca, PaginatedResult } from '../../domain/PaginatedResult.js';
+import { PaginatedResult } from '../../domain/PaginatedResult.js';
 import type {
+  FiltroUsuario,
   IUsuarioRepository,
   UsuarioAtualizarDados,
   UsuarioCriarDados,
@@ -13,6 +14,7 @@ function semSenha(u: UsuarioDb): Usuario {
     id: u.id,
     nome: u.nome,
     email: u.email,
+    telefone: u.telefone,
     perfil: u.perfil,
     ativo: u.ativo,
     criadoEm: u.criadoEm,
@@ -22,11 +24,12 @@ function semSenha(u: UsuarioDb): Usuario {
 export class PrismaUsuarioRepository implements IUsuarioRepository {
   constructor(private readonly db: DbClient) {}
 
-  async listar(filtro: FiltroBusca): Promise<PaginatedResult<Usuario>> {
+  async listar(filtro: FiltroUsuario): Promise<PaginatedResult<Usuario>> {
     const contem = textoContem(filtro.busca);
-    const where: Prisma.UsuarioWhereInput = contem
-      ? { OR: [{ nome: contem }, { email: contem }] }
-      : {};
+    const where: Prisma.UsuarioWhereInput = {
+      perfil: filtro.perfil,
+      ...(contem && { OR: [{ nome: contem }, { email: contem }] }),
+    };
     const [itens, total] = await Promise.all([
       this.db.usuario.findMany({
         where,

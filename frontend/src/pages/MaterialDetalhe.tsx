@@ -32,7 +32,11 @@ export function MaterialDetalhe() {
           <div className={`saldo ${m.abaixoDoMinimo ? 'saldo--alerta' : ''}`}>
             <span>Em estoque</span>
             <strong>{formatarQuantidade(m.quantidade, m.unidade)}</strong>
-            {m.abaixoDoMinimo && <span>⚠️ Abaixo do mínimo — hora de comprar</span>}
+            {m.abaixoDoMinimo && (
+              <span>
+                <span aria-hidden="true">⚠️</span> Abaixo do mínimo — hora de comprar
+              </span>
+            )}
           </div>
           <dl className="detalhes">
             <dt>Categoria</dt>
