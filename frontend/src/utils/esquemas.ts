@@ -55,6 +55,19 @@ export const esquemaRedefinirSenha = z
     message: 'As senhas não conferem.',
   });
 
+/** Chefe editando nome, e-mail e telefone de uma conta. */
+export const esquemaEditarUsuario = z.object({
+  nome: obrigatorio('Informe o nome.').min(2, 'O nome precisa ter pelo menos 2 caracteres.'),
+  email: z.email('Informe um e-mail válido.'),
+  telefone: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[0-9()+\-\s]{8,20}$/.test(v), {
+      message: 'Informe um telefone válido, ex.: (62) 99999-0000.',
+    })
+    .transform((v) => (v === '' ? null : v)),
+});
+
 /** Cliente criando a própria conta na vitrine. */
 export const esquemaCadastro = z
   .object({

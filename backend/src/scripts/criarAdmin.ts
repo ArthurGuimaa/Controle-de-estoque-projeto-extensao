@@ -1,5 +1,5 @@
 /**
- * Cria um usuário administrador sem apagar nenhum dado (para o primeiro acesso em produção).
+ * Cria a conta Chefe (perfil ADMIN: a dona do ateliê) sem apagar nenhum dado (primeiro acesso em produção).
  *
  * Uso:
  *   ADMIN_NOME="Maria" ADMIN_EMAIL="maria@exemplo.com" ADMIN_SENHA="senha-provisoria" npm run criar-admin
@@ -15,7 +15,7 @@ import { usuarioCriar, validar } from '../validators/esquemas.js';
 
 async function main() {
   const dados = validar(usuarioCriar, {
-    nome: process.env.ADMIN_NOME ?? 'Administrador(a)',
+    nome: process.env.ADMIN_NOME ?? 'Chefe do Ateliê',
     email: process.env.ADMIN_EMAIL,
     senha: process.env.ADMIN_SENHA,
     perfil: Perfil.ADMIN,
@@ -25,17 +25,13 @@ async function main() {
     new BcryptPasswordHasher(),
   );
   const admin = await service.criar(dados);
-  console.log(`Administrador criado: ${admin.email}. Troque a senha no primeiro acesso.`);
+  console.log(`Conta Chefe criada: ${admin.email}. Troque a senha no primeiro acesso.`);
 }
 
 main()
   .catch((erro: unknown) => {
     const detalhes = (erro as { detalhes?: unknown }).detalhes;
-    console.error(
-      'Não foi possível criar o administrador:',
-      (erro as Error).message,
-      detalhes ?? '',
-    );
+    console.error('Não foi possível criar a conta Chefe:', (erro as Error).message, detalhes ?? '');
     console.error('Defina ADMIN_EMAIL e ADMIN_SENHA (mínimo 8 caracteres).');
     process.exitCode = 1;
   })

@@ -56,6 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return resposta.usuario;
   }, []);
 
+  const atualizarDados = useCallback((novo: Usuario) => {
+    guardarUsuario(novo);
+    setUsuario(novo);
+  }, []);
+
   const entrar = useCallback(
     async (email: string, senha: string) =>
       iniciarSessao(
@@ -76,10 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       carregando,
       entrar,
       cadastrar,
+      atualizarDados,
       sair,
       temPerfil: (...perfis) => Boolean(usuario && perfis.includes(usuario.perfil)),
     }),
-    [usuario, carregando, entrar, cadastrar, sair],
+    [usuario, carregando, entrar, cadastrar, atualizarDados, sair],
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

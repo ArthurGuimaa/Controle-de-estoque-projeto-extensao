@@ -23,6 +23,7 @@ function auth(perfil: Perfil | null): AuthContextValor {
     carregando: false,
     entrar: async () => usuario!,
     cadastrar: async () => usuario!,
+    atualizarDados: () => undefined,
     sair: () => undefined,
     temPerfil: (...perfis) => Boolean(usuario && perfis.includes(usuario.perfil)),
   };

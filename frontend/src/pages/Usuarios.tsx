@@ -14,16 +14,17 @@ import { useAuth } from '../hooks/useAuth';
 import { useConfirmacao } from '../hooks/useConfirmacao';
 import { useFormulario } from '../hooks/useFormulario';
 import { useListaPaginada } from '../hooks/useListaPaginada';
-import { esquemaRedefinirSenha, esquemaUsuario } from '../utils/esquemas';
+import { esquemaEditarUsuario, esquemaRedefinirSenha, esquemaUsuario } from '../utils/esquemas';
 import { PERFIS } from '../utils/formatar';
 
-/** Gestão de usuários (somente administrador). */
+/** Gestão de usuários (somente a Chefe): criar, desativar e excluir acessos. */
 export function Usuarios() {
-  const { usuario: eu } = useAuth();
+  const { usuario: eu, atualizarDados } = useAuth();
   const [perfil, setPerfil] = useState<Perfil | ''>('');
   const lista = useListaPaginada<Usuario>('/usuarios', { perfil: perfil || undefined });
   const [criando, setCriando] = useState(false);
   const [redefinindo, setRedefinindo] = useState<Usuario | null>(null);
+  const [editando, setEditando] = useState<Usuario | null>(null);
   const { confirmar, dialogo } = useConfirmacao();
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(
     null,
@@ -55,6 +56,38 @@ export function Usuarios() {
     );
   }
 
+  /** Exclui a conta. Se a pessoa registrou movimentações, o nome continua no histórico. */
+  async function excluir(u: Usuario) {
+    const ok = await confirmar({
+      titulo: 'Excluir usuário',
+      mensagem: (
+        <>
+          Excluir a conta de <strong>{u.nome}</strong>? A pessoa perde o acesso e sai desta lista.
+          Se ela já registrou entradas ou saídas de estoque, o nome dela continua no histórico.{' '}
+          <strong>Não dá para desfazer.</strong>
+        </>
+      ),
+      textoConfirmar: 'Excluir',
+      perigo: true,
+    });
+    if (!ok) return;
+    try {
+      const r = await api.delete<{ modo: 'apagada' | 'arquivada'; movimentacoes: number }>(
+        `/usuarios/${u.id}`,
+      );
+      setMensagem({
+        tipo: 'sucesso',
+        texto:
+          r.modo === 'apagada'
+            ? `A conta de ${u.nome} foi excluída.`
+            : `A conta de ${u.nome} foi excluída. As ${r.movimentacoes} movimentações que ela registrou continuam no histórico do estoque.`,
+      });
+      lista.recarregar();
+    } catch (e) {
+      setMensagem({ tipo: 'erro', texto: (e as Error).message });
+    }
+  }
+
   return (
     <>
       <CabecalhoPagina titulo="Usuários">
@@ -63,10 +96,10 @@ export function Usuarios() {
         </button>
       </CabecalhoPagina>
       <p className="texto-suave">
-        <strong>Administrador(a)</strong>: acesso total, inclusive relatórios, ajustes de estoque e
-        usuários. <strong>Operador(a)</strong>: consulta, registra entradas, saídas, produção e
-        atualiza encomendas. <strong>Cliente</strong>: conta criada na vitrine; só faz e acompanha
-        os próprios pedidos e não entra na área interna.
+        <strong>Chefe</strong>: acesso total, inclusive relatórios, ajustes de estoque e usuários.{' '}
+        <strong>Operador(a)</strong>: consulta, registra entradas, saídas, produção e atualiza
+        encomendas. <strong>Cliente</strong>: conta criada na vitrine; só faz e acompanha os
+        próprios pedidos e não entra na área interna.
       </p>
       <div className="filtros">
         <CampoBusca
@@ -138,18 +171,34 @@ export function Usuarios() {
                 <button
                   type="button"
                   className="botao botao--secundario botao--pequeno"
+                  onClick={() => setEditando(u)}
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  className="botao botao--secundario botao--pequeno"
                   onClick={() => setRedefinindo(u)}
                 >
                   Redefinir senha
                 </button>
                 {u.id !== eu?.id && (
-                  <button
-                    type="button"
-                    className={`botao botao--pequeno ${u.ativo ? 'botao--perigo' : ''}`}
-                    onClick={() => alternarAtivo(u)}
-                  >
-                    {u.ativo ? 'Desativar' : 'Reativar'}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="botao botao--secundario botao--pequeno"
+                      onClick={() => alternarAtivo(u)}
+                    >
+                      {u.ativo ? 'Desativar' : 'Reativar'}
+                    </button>
+                    <button
+                      type="button"
+                      className="botao botao--perigo botao--pequeno"
+                      onClick={() => excluir(u)}
+                    >
+                      Excluir
+                    </button>
+                  </>
                 )}
               </td>
             </tr>
@@ -188,8 +237,85 @@ export function Usuarios() {
           }}
         />
       )}
+      {editando && (
+        <FormEditarUsuario
+          usuario={editando}
+          aoFechar={() => setEditando(null)}
+          aoSalvar={(atualizado) => {
+            if (atualizado.id === eu?.id) atualizarDados(atualizado);
+            setMensagem({ tipo: 'sucesso', texto: `Dados de ${atualizado.nome} atualizados.` });
+            setEditando(null);
+            lista.recarregar();
+          }}
+        />
+      )}
       {dialogo}
     </>
+  );
+}
+
+/** A Chefe corrige nome, e-mail (usado para entrar) e telefone de uma conta. */
+function FormEditarUsuario({
+  usuario,
+  aoFechar,
+  aoSalvar,
+}: {
+  usuario: Usuario;
+  aoFechar: () => void;
+  aoSalvar: (atualizado: Usuario) => void;
+}) {
+  const form = useFormulario(esquemaEditarUsuario, {
+    nome: usuario.nome,
+    email: usuario.email,
+    telefone: usuario.telefone ?? '',
+  });
+  const { valores, erros, alterar } = form;
+  return (
+    <Modal titulo={`Editar ${usuario.nome}`} aoFechar={aoFechar}>
+      <form
+        noValidate
+        className="formulario"
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.enviar(async (dados) => {
+            aoSalvar(await api.put<Usuario>(`/usuarios/${usuario.id}`, dados));
+          });
+        }}
+      >
+        <Alerta>{erros.geral}</Alerta>
+        <Campo rotulo="Nome" erro={erros.nome} obrigatorio>
+          <input value={valores.nome} onChange={(e) => alterar('nome', e.target.value)} />
+        </Campo>
+        <Campo
+          rotulo="E-mail (usado para entrar)"
+          erro={erros.email}
+          dica="Se mudar, a pessoa passa a entrar com o e-mail novo."
+          obrigatorio
+        >
+          <input
+            type="email"
+            value={valores.email}
+            onChange={(e) => alterar('email', e.target.value)}
+          />
+        </Campo>
+        <Campo rotulo="Telefone" erro={erros.telefone}>
+          <input
+            type="tel"
+            placeholder="(62) 99999-0000"
+            value={valores.telefone}
+            onChange={(e) => alterar('telefone', e.target.value)}
+          />
+        </Campo>
+        <div className="botoes">
+          <button type="button" className="botao botao--secundario" onClick={aoFechar}>
+            Cancelar
+          </button>
+          <button type="submit" className="botao" disabled={form.enviando}>
+            {form.enviando ? 'Salvando...' : 'Salvar'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

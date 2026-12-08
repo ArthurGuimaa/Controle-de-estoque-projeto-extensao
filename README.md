@@ -34,7 +34,7 @@ Projeto de Extensão da disciplina **Programação Orientada a Objetos III** (En
 - **Produtos** com **ficha técnica** (materiais usados em uma peça). Ao registrar a produção de N peças, o sistema dá baixa em todos os materiais **numa única transação**: se faltar um, nada é baixado.
 - **Encomendas** feitas pelos clientes na vitrine, com fluxo de situação: Recebida → Em produção → Pronta → Entregue (ou Cancelada).
 - **Relatórios**: dinheiro parado no estoque por categoria, materiais mais usados no período (com custo estimado) e **pedidos recebidos pela página pública por mês** (indicador do Relatório de Extensão).
-- **Usuários** da equipe com dois perfis, **Administrador(a)** e **Operador(a)**, e as **contas de cliente** criadas na vitrine (filtro por perfil na tela de usuários).
+- **Usuários** da equipe com dois perfis, **Chefe** (a dona do ateliê, acesso total) e **Operador(a)**, e as **contas de cliente** criadas na vitrine (filtro por perfil na tela de usuários).
 - Listagens com **busca e paginação**; layout que funciona no **celular**.
 
 **Vitrine (página pública)**
@@ -193,7 +193,7 @@ Criados pelo `npm run db:seed` a partir das variáveis `SEED_*` do `backend/.env
 
 | Perfil | E-mail | Senha provisória |
 | --- | --- | --- |
-| Administrador(a) | `admin@atelie.local` | a de `SEED_ADMIN_SENHA` (padrão do exemplo: `Trocar@123`) |
+| Chefe | `admin@atelie.local` | a de `SEED_ADMIN_SENHA` (padrão do exemplo: `Trocar@123`) |
 | Operador(a) | `operador@atelie.local` | a de `SEED_OPERADOR_SENHA` (padrão do exemplo: `Trocar@123`) |
 | Cliente (vitrine) | `cliente@atelie.local` (ou `SEED_CLIENTE_EMAIL`) | a de `SEED_CLIENTE_SENHA`; se não existir no `.env`, a mesma do operador |
 
@@ -212,7 +212,7 @@ Back-end (`cd backend`):
 | `npm run db:migrate` | Cria uma nova migration depois de mudar o `schema.prisma` |
 | `npm run db:seed` | Apaga os dados e recria os dados fictícios |
 | `npm run db:backup` | Faz um backup do banco (veja abaixo) |
-| `npm run criar-admin` | Cria um administrador sem apagar dados (use `ADMIN_EMAIL`, `ADMIN_SENHA` e `ADMIN_NOME`) |
+| `npm run criar-admin` | Cria a conta **Chefe** (perfil `ADMIN`) sem apagar dados (use `ADMIN_EMAIL`, `ADMIN_SENHA` e `ADMIN_NOME`) |
 | `npm run db:studio` | Abre o Prisma Studio para ver as tabelas |
 | `npm test` | Roda os testes automatizados |
 | `npm run lint` / `npm run format` | ESLint / Prettier |
@@ -228,7 +228,7 @@ Na pasta do projeto: `npm run dev` (sobe tudo), `npm test` (testes das duas part
 
 ### Perfis de acesso
 
-| O que dá para fazer | Administrador(a) | Operador(a) | Cliente |
+| O que dá para fazer | Chefe | Operador(a) | Cliente |
 | --- | :---: | :---: | :---: |
 | Ver a vitrine (catálogo) | ✅ | ✅ | ✅ (e sem login) |
 | **Fazer pedidos** e ver **Meus pedidos** | ❌ | ❌ | ✅ |
@@ -248,11 +248,12 @@ Na pasta do projeto: `npm run dev` (sobe tudo), `npm test` (testes das duas part
 1. **Comprei material** → *Materiais* → clique no material → *Registrar movimentação* → **Entrada** → informe a quantidade (pode usar vírgula, ex.: `2,5`) e o motivo.
 2. **Usei material numa peça avulsa** → mesmo caminho, escolhendo **Saída**. O sistema não deixa tirar mais do que existe.
 3. **Terminei peças de um modelo** → *Produtos* → **Registrar produção** → informe quantas peças. A baixa de todos os materiais da ficha técnica é feita de uma vez.
-4. **Contei a prateleira e o número não bate** (só administrador) → no material, escolha **Ajuste**, informe o saldo contado e o motivo.
+4. **Contei a prateleira e o número não bate** (só Chefe) → no material, escolha **Ajuste**, informe o saldo contado e o motivo.
 5. **O que preciso comprar?** → o *Painel* mostra os materiais em estoque baixo. Em *Materiais*, marque **Só estoque baixo**.
 6. **Chegou um pedido pelo site** → *Encomendas* → **Atualizar** para mudar a situação e anotar uma observação interna. O cliente acompanha essa situação em **Meus pedidos**, entrando com a conta dele na vitrine.
-7. **Novo modelo** (administrador) → *Produtos* → **+ Novo produto** → preencha os dados e monte a **ficha técnica** (materiais usados em UMA peça). Desmarque "Mostrar na página pública" se não quiser exibir no site.
-8. **Nova funcionária** (administrador) → *Usuários* → **+ Novo usuário** com uma senha provisória. Ela troca a senha em *Minha conta*.
+7. **Novo modelo** (Chefe) → *Produtos* → **+ Novo produto** → preencha os dados e monte a **ficha técnica** (materiais usados em UMA peça). Desmarque "Mostrar na página pública" se não quiser exibir no site.
+8. **Nova funcionária** (Chefe) → *Usuários* → **+ Novo usuário** com o perfil Operador(a) e uma senha provisória. Ela troca a senha em *Minha conta*.
+9. **Funcionária saiu do ateliê** (Chefe) → *Usuários* → **Excluir**. Ela perde o acesso e sai da lista. Se já registrou movimentações, a conta é arquivada (o nome continua no histórico do estoque e o e-mail fica livre); se não, é apagada de vez. Para bloquear só por um tempo, use **Desativar**.
 
 ### Página pública
 
@@ -287,7 +288,7 @@ Edite o `.env.docker` (senha do banco, `JWT_SECRET`, nome do ateliê) e suba tud
 docker compose --env-file .env.docker up -d --build
 ```
 
-O site fica em `http://localhost:8080` (ou `http://IP-DO-COMPUTADOR:8080` para o celular na mesma rede Wi-Fi). As migrations são aplicadas sozinhas quando a API sobe. Para criar o primeiro administrador (não apaga nenhum dado):
+O site fica em `http://localhost:8080` (ou `http://IP-DO-COMPUTADOR:8080` para o celular na mesma rede Wi-Fi). As migrations são aplicadas sozinhas quando a API sobe. Para criar a conta Chefe, da dona do ateliê (não apaga nenhum dado):
 
 ```powershell
 docker compose --env-file .env.docker exec -e ADMIN_NOME="Nome da costureira" -e ADMIN_EMAIL="email@exemplo.com" -e ADMIN_SENHA="senha-provisoria" api node dist/scripts/criarAdmin.js
@@ -303,7 +304,7 @@ Depois de entrar, cadastre as categorias, materiais e os demais usuários pelo p
    - Build Command: `npm ci --include=dev && npx prisma generate && npm run build`
    - Start Command: `npx prisma migrate deploy && npm start`
    - Variáveis de ambiente: `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=8h` e `CORS_ORIGIN` (endereço do site, ex.: `https://atelie.vercel.app`).
-   - Para criar o primeiro administrador, rode do seu computador (pasta `backend`), com o `DATABASE_URL` do banco publicado no `backend/.env`: `$env:ADMIN_EMAIL="email@exemplo.com"; $env:ADMIN_SENHA="senha-provisoria"; npm run criar-admin` (não apaga dados). O `npm run db:seed` só serve para demonstração, pois **apaga** tudo.
+   - Para criar a conta Chefe (a dona do ateliê), rode do seu computador (pasta `backend`), com o `DATABASE_URL` do banco publicado no `backend/.env`: `$env:ADMIN_EMAIL="email@exemplo.com"; $env:ADMIN_SENHA="senha-provisoria"; npm run criar-admin` (não apaga dados). O `npm run db:seed` só serve para demonstração, pois **apaga** tudo.
 3. **Site na Vercel ou Netlify:** importe o repositório com Root Directory `frontend`, comando `npm run build` e pasta de saída `dist`. Configure `VITE_API_URL=https://SUA-API.onrender.com/api`, `VITE_NOME_ATELIE` e `VITE_CONTATO_ATELIE`. Os arquivos `vercel.json` e `public/_redirects` já fazem as rotas do React funcionarem.
 4. Entregue ao parceiro o endereço do site e os acessos, e peça que **troque as senhas provisórias**.
 
@@ -332,7 +333,8 @@ Base: `/api`. Rotas internas exigem o cabeçalho `Authorization: Bearer <token>`
 | `GET/POST/PUT/DELETE /categorias`, `/fornecedores` | leitura: logado · escrita: admin | Cadastros auxiliares |
 | `GET /relatorios/resumo`, `/relatorios/encomendas-por-status` | logado | Números do painel |
 | `GET /relatorios/valor-estoque`, `/relatorios/consumo?inicio=&fim=`, `/relatorios/encomendas-por-mes?meses=` | admin | Relatórios gerenciais |
-| `GET/POST/PUT/DELETE /usuarios`, `PATCH /usuarios/:id/senha` | admin | Gestão de usuários (`GET /usuarios?perfil=CLIENTE` filtra por perfil) |
+| `GET/POST/PUT /usuarios`, `PATCH /usuarios/:id/senha` | Chefe (admin) | Gestão de usuários (`GET /usuarios?perfil=CLIENTE` filtra por perfil; `PUT` com `ativo: false` desativa) |
+| `DELETE /usuarios/:id` | Chefe (admin) | Exclui a conta: apaga de vez se não tem movimentações; senão arquiva (devolve `modo` e `movimentacoes`) |
 
 Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
 

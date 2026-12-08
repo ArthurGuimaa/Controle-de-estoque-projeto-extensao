@@ -16,6 +16,8 @@ export interface AuthContextValor {
   entrar: (email: string, senha: string) => Promise<Usuario>;
   /** Cliente cria a própria conta na vitrine e já sai logado. */
   cadastrar: (dados: DadosCadastro) => Promise<Usuario>;
+  /** Atualiza os dados do próprio usuário na tela (ex.: depois de editar o próprio nome). */
+  atualizarDados: (usuario: Usuario) => void;
   sair: () => void;
   temPerfil: (...perfis: Perfil[]) => boolean;
 }

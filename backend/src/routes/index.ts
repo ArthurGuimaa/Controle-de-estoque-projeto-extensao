@@ -59,13 +59,13 @@ export function criarRotas({ authService, verificarBanco, controllers: c }: Cont
     c.encomendas.criarDoCliente,
   );
 
-  // ---------- usuários (somente administrador) ----------
+  // ---------- usuários (somente a Chefe: perfil ADMIN) ----------
   api.get('/usuarios', logado, admin, c.usuarios.listar);
   api.get('/usuarios/:id', logado, admin, c.usuarios.buscar);
   api.post('/usuarios', logado, admin, c.usuarios.criar);
   api.put('/usuarios/:id', logado, admin, c.usuarios.atualizar);
   api.patch('/usuarios/:id/senha', logado, admin, c.usuarios.redefinirSenha);
-  api.delete('/usuarios/:id', logado, admin, c.usuarios.desativar);
+  api.delete('/usuarios/:id', logado, admin, c.usuarios.excluir);
 
   // ---------- categorias ----------
   api.get('/categorias', logado, todos, c.categorias.listar);

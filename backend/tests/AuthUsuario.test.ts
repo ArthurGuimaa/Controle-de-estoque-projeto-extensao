@@ -127,4 +127,88 @@ describe('Login e usuários', () => {
     const clientes = await service.listar({ pagina: 1, porPagina: 10, perfil: 'CLIENTE' });
     expect(clientes.itens.map((u) => u.email)).toEqual(['c@exemplo.com']);
   });
+
+  it('a Chefe edita nome, e-mail e telefone de uma conta', async () => {
+    const ana = { id: 1, nome: 'Ana', email: 'ana@atelie.local', perfil: 'ADMIN' as const };
+    const editado = await service.atualizar(
+      1,
+      { nome: 'Erica Nunes Carneiro', email: 'erica@atelie.local', telefone: '(62) 98201-3888' },
+      ana,
+    );
+    expect(editado).toMatchObject({
+      nome: 'Erica Nunes Carneiro',
+      email: 'erica@atelie.local',
+      telefone: '(62) 98201-3888',
+      perfil: 'ADMIN',
+    });
+    await expect(auth.login('erica@atelie.local', 'senha-forte')).resolves.toBeDefined();
+  });
+
+  it('não deixa trocar para um e-mail que outra conta já usa', async () => {
+    const ana = { id: 1, nome: 'Ana', email: 'ana@atelie.local', perfil: 'ADMIN' as const };
+    const bia = await service.criar({
+      nome: 'Bia',
+      email: 'bia@atelie.local',
+      senha: 'senha-forte',
+      perfil: 'OPERADOR',
+    });
+    await expect(service.atualizar(bia.id, { email: 'ana@atelie.local' }, ana)).rejects.toThrow(
+      ConflitoError,
+    );
+  });
+
+  describe('a Chefe exclui contas', () => {
+    const ana = { id: 1, nome: 'Ana', email: 'ana@atelie.local', perfil: 'ADMIN' as const };
+    const novaOperadora = () =>
+      service.criar({
+        nome: 'Bia',
+        email: 'bia@atelie.local',
+        senha: 'senha-forte',
+        perfil: 'OPERADOR',
+      });
+
+    it('apaga de vez quem não registrou nenhuma movimentação', async () => {
+      const bia = await novaOperadora();
+      const r = await service.excluir(bia.id, ana);
+      expect(r).toEqual({ modo: 'apagada', movimentacoes: 0 });
+      expect(usuarios.itens.has(bia.id)).toBe(false);
+      expect(usuarios.arquivados.has(bia.id)).toBe(false);
+    });
+
+    it('arquiva quem tem histórico: sai da lista, não entra mais e o nome fica no histórico', async () => {
+      const bia = await novaOperadora();
+      usuarios.movimentacoes.set(bia.id, 12);
+      const r = await service.excluir(bia.id, ana);
+      expect(r).toEqual({ modo: 'arquivada', movimentacoes: 12 });
+      const lista = await service.listar({ pagina: 1, porPagina: 10 });
+      expect(lista.itens.map((u) => u.email)).not.toContain('bia@atelie.local');
+      await expect(auth.login('bia@atelie.local', 'senha-forte')).rejects.toThrow(
+        NaoAutenticadoError,
+      );
+      expect(usuarios.arquivados.get(bia.id)?.nome).toBe('Bia');
+    });
+
+    it('libera o e-mail para criar uma conta nova depois', async () => {
+      const bia = await novaOperadora();
+      usuarios.movimentacoes.set(bia.id, 3);
+      await service.excluir(bia.id, ana);
+      await expect(novaOperadora()).resolves.toMatchObject({ email: 'bia@atelie.local' });
+    });
+
+    it('ninguém exclui a própria conta', async () => {
+      await expect(service.excluir(1, ana)).rejects.toThrow(RegraDeNegocioError);
+    });
+
+    it('não deixa o sistema sem nenhuma conta Chefe ativa', async () => {
+      const duda = await service.criar({
+        nome: 'Duda',
+        email: 'duda@atelie.local',
+        senha: 'senha-forte',
+        perfil: 'ADMIN',
+      });
+      const quemExclui = { ...ana, id: duda.id, email: duda.email };
+      await service.desativar(duda.id, ana); // agora a Ana é a única Chefe ativa
+      await expect(service.excluir(1, quemExclui)).rejects.toThrow(RegraDeNegocioError);
+    });
+  });
 });
