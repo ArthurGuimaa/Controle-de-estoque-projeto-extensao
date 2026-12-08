@@ -15,12 +15,15 @@ Projeto de Extensão da disciplina **Programação Orientada a Objetos III** (En
 3. [Estrutura do projeto](#estrutura-do-projeto)
 4. [Como rodar no computador (passo a passo)](#como-rodar-no-computador-passo-a-passo)
 5. [Usuários de teste](#usuários-de-teste)
-6. [Comandos úteis](#comandos-úteis)
-7. [Manual do usuário](#manual-do-usuário)
-8. [Backup do banco](#backup-do-banco)
-9. [Publicação](#publicação)
-10. [Rotas da API](#rotas-da-api)
-11. [Requisitos da proposta × onde estão no código](#requisitos-da-proposta--onde-estão-no-código)
+6. [Login e controle de acesso](#login-e-controle-de-acesso)
+7. [Comandos úteis](#comandos-úteis)
+8. [Manual do usuário](#manual-do-usuário)
+9. [Backup do banco](#backup-do-banco)
+10. [Publicação](#publicação)
+11. [Telas do site](#telas-do-site)
+12. [Rotas da API](#rotas-da-api)
+13. [Caminho de uma requisição até o banco](#caminho-de-uma-requisição-até-o-banco)
+14. [Requisitos da proposta × onde estão no código](#requisitos-da-proposta--onde-estão-no-código)
 
 ---
 
@@ -54,9 +57,9 @@ Projeto de Extensão da disciplina **Programação Orientada a Objetos III** (En
 
 | Parte | Tecnologias |
 | --- | --- |
-| Back-end | Node.js, TypeScript (strict), Express 5, Prisma 6, PostgreSQL, Zod, bcryptjs, JWT |
+| Back-end | Node.js, TypeScript (strict), Express 5, Prisma 6, PostgreSQL, Zod, bcryptjs, JWT (jsonwebtoken), Helmet, express-rate-limit |
 | Front-end | React 19, TypeScript (strict), React Router 7, Vite, Zod |
-| Qualidade | Vitest, ESLint, Prettier |
+| Qualidade | Vitest, Testing Library (componentes React), ESLint, Prettier |
 | Publicação | Docker / docker-compose, ou Render (API + PostgreSQL) e Vercel/Netlify (site) |
 
 ## Estrutura do projeto
@@ -84,13 +87,16 @@ Projeto de Extensão da disciplina **Programação Orientada a Objetos III** (En
 │   └── tests/                # testes das regras de negócio (Vitest)
 ├── frontend/                 # interface React
 │   └── src/
-│       ├── api/              # cliente HTTP e tipos
-│       ├── components/       # componentes reutilizáveis
-│       ├── contexts/         # contexto de autenticação
-│       ├── hooks/            # hooks próprios (useListaPaginada, useFormulario, useRecurso, useDebounce, useAuth)
-│       ├── pages/            # telas (e pages/publico para a parte pública)
-│       └── utils/            # validação dos formulários e formatação
-├── docs/diagrama-de-classes.md
+│       ├── api/              # cliente HTTP (fetch + token) e tipos
+│       ├── components/       # componentes reutilizáveis (RotaProtegida, LimiteDeErro, modal, formulários...)
+│       ├── contexts/         # contexto de autenticação (login, cadastro, sair, sessão salva)
+│       ├── hooks/            # hooks próprios (useListaPaginada, useFormulario, useRecurso, useDebounce,
+│       │                     #   useAuth, useConfirmacao, useTitulo)
+│       ├── pages/            # telas (Login e área interna; pages/publico para a vitrine e a conta do cliente)
+│       └── utils/            # validação dos formulários, formatação e destino após o login
+├── docs/
+│   ├── diagrama-de-classes.md
+│   └── caminho-da-requisicao.md  # passo a passo de uma requisição, do clique até o banco
 ├── docker-compose.yml
 └── scripts/                  # backup quando roda no Docker
 ```
@@ -201,6 +207,26 @@ O cliente de exemplo já tem dois pedidos (um em produção e um pronto) para te
 
 ⚠️ São **senhas provisórias**: troque em **Minha conta** no primeiro acesso. Todos os dados do seed são **fictícios**.
 
+## Login e controle de acesso
+
+O sistema tem **uma tela de login só** (`/login`) para todo mundo. Depois de entrar, cada perfil vai para o seu lugar:
+
+| Perfil | Para onde vai depois do login | Pode abrir |
+| --- | --- | --- |
+| Administrador(a) / Operador(a) | `/painel` (área interna) | Área interna (algumas telas só para admin) e `/minha-conta` |
+| Cliente | `/` (vitrine) | Vitrine, `/meus-pedidos` e `/conta` |
+
+Se a pessoa tentou abrir uma página protegida antes de entrar, o login a leva de volta para essa página (desde que o perfil dela possa vê-la). Quem não tem conta clica em **Criar minha conta** (`/cadastro`): a conta nasce sempre como **CLIENTE** e já sai logada.
+
+Como funciona por dentro:
+
+- **Senha:** guardada só como hash **bcrypt** (`backend/src/infra/seguranca.ts`). Para e-mail ou senha errados a mensagem é a mesma, para não revelar quais e-mails existem.
+- **Token:** o login devolve um **JWT** (validade em `JWT_EXPIRES_IN`, padrão `8h`) com id, nome, e-mail e perfil. O site guarda o token no `localStorage` e o envia em toda chamada no cabeçalho `Authorization: Bearer <token>`.
+- **Em cada requisição** o middleware `autenticar` confere a assinatura do token **e** busca o usuário no banco: usuário desativado perde o acesso na hora, mesmo com token válido. Depois, `autorizar(...)` libera a rota só para os perfis permitidos (`backend/src/routes/index.ts`).
+- **No site**, o `AuthContext` confirma o token com `GET /api/auth/eu` ao abrir a página e o componente `RotaProtegida` redireciona quem não está logado (ou não tem o perfil). Se a API responder `401`, a sessão é encerrada e a pessoa volta para o login. Se a API estiver fora do ar, a sessão **não** é perdida.
+- **Proteções extras:** limite de tentativas a cada 15 minutos (20 logins, 10 cadastros e 10 pedidos por conexão), cabeçalhos de segurança com **Helmet**, CORS só para o endereço do site (`CORS_ORIGIN`) e corpo das requisições limitado a 100 kB.
+- **Contas de cliente nunca entram na área interna**: as rotas da equipe exigem `ADMIN` ou `OPERADOR` tanto no site quanto na API.
+
 ## Comandos úteis
 
 Back-end (`cd backend`):
@@ -309,9 +335,23 @@ Depois de entrar, cadastre as categorias, materiais e os demais usuários pelo p
 
 ---
 
+## Telas do site
+
+Rotas do front-end (`frontend/src/App.tsx`). As telas da área interna são carregadas sob demanda (*lazy loading*), para a vitrine abrir mais rápido no celular.
+
+| Caminho | Quem vê | Tela |
+| --- | --- | --- |
+| `/` | todos | Vitrine (catálogo e formulário de pedido) |
+| `/privacidade` | todos | Aviso de privacidade (LGPD) |
+| `/cadastro` | todos | Criar conta de cliente |
+| `/login` | todos | Login único (equipe e clientes) |
+| `/meus-pedidos` · `/conta` | cliente | Pedidos do cliente · dados da conta e troca de senha |
+| `/painel`, `/materiais`, `/materiais/:id`, `/movimentacoes`, `/produtos`, `/encomendas`, `/categorias`, `/fornecedores`, `/minha-conta`, `/ajuda` | equipe | Área interna |
+| `/materiais/novo`, `/materiais/:id/editar`, `/produtos/novo`, `/produtos/:id/editar`, `/relatorios`, `/usuarios` | admin | Cadastros, relatórios e usuários |
+
 ## Rotas da API
 
-Base: `/api`. Rotas internas exigem o cabeçalho `Authorization: Bearer <token>`.
+Base: `/api`. Rotas internas exigem o cabeçalho `Authorization: Bearer <token>`. Em desenvolvimento o Vite repassa `/api` para `http://localhost:3333`; no Docker, quem repassa é o nginx do front-end.
 
 | Método e rota | Acesso | Descrição |
 | --- | --- | --- |
@@ -322,19 +362,36 @@ Base: `/api`. Rotas internas exigem o cabeçalho `Authorization: Bearer <token>`
 | `GET /cliente/encomendas` | cliente | Pedidos do cliente logado, sem telefone nem observações internas |
 | `POST /cliente/encomendas` | cliente | Novo pedido (`descricao`, `produtoId` opcional); nome e telefone vêm da conta |
 | `GET /auth/eu` · `PATCH /auth/senha` | logado | Dados do usuário · trocar a própria senha |
-| `GET /materiais?busca=&pagina=&porPagina=&categoriaId=&abaixoDoMinimo=` | logado | Lista paginada |
+| `GET /materiais?busca=&pagina=&porPagina=&categoriaId=&abaixoDoMinimo=` · `GET /materiais/:id` | equipe | Lista paginada · detalhe |
 | `POST/PUT/DELETE /materiais[/:id]` | admin | Cadastro de materiais |
-| `GET/POST /movimentacoes` | logado | Histórico · registrar (AJUSTE só admin) |
-| `GET /produtos` · `POST /produtos/:id/producao` | logado | Lista · registrar produção (transação) |
+| `GET/POST /movimentacoes` | equipe | Histórico · registrar (AJUSTE só admin) |
+| `GET /produtos` · `GET /produtos/:id` · `POST /produtos/:id/producao` | equipe | Lista · detalhe · registrar produção (transação) |
 | `POST/PUT/DELETE /produtos[/:id]` | admin | Cadastro de produtos |
-| `GET /encomendas` · `PATCH /encomendas/:id/status` | logado | Lista · mudar situação |
+| `GET /encomendas` · `GET /encomendas/:id` · `PATCH /encomendas/:id/status` | equipe | Lista · detalhe · mudar situação |
 | `DELETE /encomendas/:id` | admin | Apagar pedido e dados pessoais |
-| `GET/POST/PUT/DELETE /categorias`, `/fornecedores` | leitura: logado · escrita: admin | Cadastros auxiliares |
-| `GET /relatorios/resumo`, `/relatorios/encomendas-por-status` | logado | Números do painel |
+| `GET/POST/PUT/DELETE /categorias`, `/fornecedores` | leitura: equipe · escrita: admin | Cadastros auxiliares |
+| `GET /relatorios/resumo`, `/relatorios/encomendas-por-status` | equipe | Números do painel |
 | `GET /relatorios/valor-estoque`, `/relatorios/consumo?inicio=&fim=`, `/relatorios/encomendas-por-mes?meses=` | admin | Relatórios gerenciais |
 | `GET/POST/PUT/DELETE /usuarios`, `PATCH /usuarios/:id/senha` | admin | Gestão de usuários (`GET /usuarios?perfil=CLIENTE` filtra por perfil) |
 
-Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
+"Equipe" = `ADMIN` ou `OPERADOR`; "logado" = qualquer perfil, inclusive cliente.
+
+Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`, com o status HTTP certo: `400` dados inválidos, `401` sem login ou sessão expirada, `403` perfil sem permissão, `404` não encontrado, `409` conflito (ex.: e-mail já usado), `422` regra de negócio (ex.: estoque insuficiente), `429` muitas tentativas e `503` banco fora do ar.
+
+---
+
+## Caminho de uma requisição até o banco
+
+Toda chamada segue as mesmas camadas:
+
+```
+Tela React → api/client.ts (fetch + token) → proxy (Vite/nginx) → Express (helmet, cors, json)
+  → routes/index.ts (rate limit, autenticar, autorizar) → Controller (valida com Zod)
+  → Service (regras de negócio) → Repository Prisma (+ Unit of Work se for transação)
+  → PostgreSQL → resposta JSON volta pelo mesmo caminho (erros passam pelo middleware tratarErros)
+```
+
+O passo a passo completo, com os exemplos do **login** e do **registro de movimentação de estoque**, está em [`docs/caminho-da-requisicao.md`](docs/caminho-da-requisicao.md).
 
 ---
 
@@ -360,14 +417,14 @@ Erros vêm no formato `{ "erro": "mensagem", "detalhes": [...] }`.
 | Formulários com validação e mensagens de erro | `useFormulario` + esquemas Zod; erros da API aparecem por campo |
 | Listagens com **busca e paginação** | `useListaPaginada` em Materiais, Movimentações, Produtos, Encomendas, Categorias, Fornecedores, Usuários |
 | Layout para **celular** | `frontend/src/styles.css` (menu hambúrguer, tabelas viram cartões) |
-| Login com **senha em hash** | bcrypt em `backend/src/infra/seguranca.ts` |
+| Login com **senha em hash** | bcrypt e JWT em `backend/src/infra/seguranca.ts`; tela `frontend/src/pages/Login.tsx`; sessão em `frontend/src/contexts/AuthContext.tsx` |
 | **Dois perfis** com permissões diferentes | `ADMIN` e `OPERADOR` na equipe (`routes/index.ts` e regra do ajuste em `AjusteEstoque.permitidaPara`), mais `CLIENTE` para quem pede pela vitrine |
 | Parte **pública sem login** | A vitrine `/` (catálogo) e `/privacidade` no front; `/api/publico/produtos` na API. Pedidos e acompanhamento exigem a conta de cliente (`/cadastro`, `/meus-pedidos`, `/api/cliente/*`) |
-| **Testes automatizados** das regras de negócio | `backend/tests/*.test.ts` (Vitest) e `frontend/src/utils/esquemas.test.ts` |
+| **Testes automatizados** das regras de negócio | `backend/tests/*.test.ts` (Vitest, com repositórios falsos em memória); no front, `frontend/src/**/*.test.ts(x)` (validação, destino após o login, `RotaProtegida`, `LimiteDeErro`, componentes de UI e hooks) |
 | **ESLint e Prettier** | `eslint.config.js` e `.prettierrc` nas duas pastas |
 | Publicação (Docker ou nuvem gratuita) e **backup** | `docker-compose.yml`, `Dockerfile`s, `backend/scripts/backup.ts`, `scripts/backup-docker.*` |
 | **LGPD**: só dados necessários, aviso de privacidade, nada sensível no Git | O cadastro de cliente pede só nome, e-mail e telefone (senha em hash), com aceite obrigatório; o cliente não vê as observações internas; `.env` e backups no `.gitignore`; seed fictício |
 | Manual do usuário | Seção acima e página **Ajuda** (`frontend/src/pages/Ajuda.tsx`) |
 | Diagrama de classes | [`docs/diagrama-de-classes.md`](docs/diagrama-de-classes.md) |
-
+| Caminho de uma requisição (camadas) | [`docs/caminho-da-requisicao.md`](docs/caminho-da-requisicao.md) |
 
