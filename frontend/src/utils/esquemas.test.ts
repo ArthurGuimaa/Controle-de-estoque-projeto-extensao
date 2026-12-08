@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   esquemaCadastro,
+  esquemaEditarUsuario,
   esquemaEncomenda,
   esquemaMaterial,
   esquemaMovimentacao,
@@ -83,5 +84,16 @@ describe('validação dos formulários', () => {
     expect(esquemaCadastro.safeParse({ ...base, consentimento: false }).success).toBe(false);
     const diferente = esquemaCadastro.safeParse({ ...base, confirmacao: 'outra-senha' });
     expect(diferente.error?.issues[0].path).toEqual(['confirmacao']);
+  });
+
+  it('edição de usuário: telefone é opcional (vazio vira null)', () => {
+    const ok = esquemaEditarUsuario.safeParse({ nome: 'Erica', email: 'e@x.com', telefone: '' });
+    expect(ok.success && ok.data.telefone).toBe(null);
+    const ruim = esquemaEditarUsuario.safeParse({
+      nome: 'Erica',
+      email: 'e@x.com',
+      telefone: 'abc',
+    });
+    expect(ruim.success).toBe(false);
   });
 });

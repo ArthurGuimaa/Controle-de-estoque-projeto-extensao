@@ -98,6 +98,7 @@ export const filtroUsuario = paginacao.extend({
 export const usuarioAtualizar = z.object({
   nome: nome().optional(),
   email: z.email('Informe um e-mail válido.').trim().toLowerCase().optional(),
+  telefone: telefone.nullish(),
   perfil: z.enum(Perfil).optional(),
   ativo: z.boolean().optional(),
 });

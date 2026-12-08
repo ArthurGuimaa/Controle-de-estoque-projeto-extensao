@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Prisma, Usuario as UsuarioDb } from '@prisma/client';
 import type { Usuario, UsuarioComSenha } from '../../domain/entidades.js';
 import { PaginatedResult } from '../../domain/PaginatedResult.js';
@@ -27,6 +28,7 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
   async listar(filtro: FiltroUsuario): Promise<PaginatedResult<Usuario>> {
     const contem = textoContem(filtro.busca);
     const where: Prisma.UsuarioWhereInput = {
+      excluidoEm: null,
       perfil: filtro.perfil,
       ...(contem && { OR: [{ nome: contem }, { email: contem }] }),
     };
@@ -42,18 +44,21 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
     return new PaginatedResult(itens.map(semSenha), total, filtro.pagina, filtro.porPagina);
   }
 
+  // contas excluídas (arquivadas) não são encontradas: não entram e não aparecem
   async buscarPorId(id: number): Promise<Usuario | null> {
-    const u = await this.db.usuario.findUnique({ where: { id } });
+    const u = await this.db.usuario.findFirst({ where: { id, excluidoEm: null } });
     return u ? semSenha(u) : null;
   }
 
   async buscarPorIdComSenha(id: number): Promise<UsuarioComSenha | null> {
-    const u = await this.db.usuario.findUnique({ where: { id } });
+    const u = await this.db.usuario.findFirst({ where: { id, excluidoEm: null } });
     return u ? { ...semSenha(u), senhaHash: u.senhaHash } : null;
   }
 
   async buscarPorEmailComSenha(email: string): Promise<UsuarioComSenha | null> {
-    const u = await this.db.usuario.findUnique({ where: { email: email.toLowerCase() } });
+    const u = await this.db.usuario.findFirst({
+      where: { email: email.toLowerCase(), excluidoEm: null },
+    });
     return u ? { ...semSenha(u), senhaHash: u.senhaHash } : null;
   }
 
@@ -77,11 +82,28 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
   }
 
   async contarAdminsAtivos(): Promise<number> {
-    return this.db.usuario.count({ where: { perfil: 'ADMIN', ativo: true } });
+    return this.db.usuario.count({ where: { perfil: 'ADMIN', ativo: true, excluidoEm: null } });
   }
 
-  /** Usuários têm histórico de movimentações, então "remover" desativa o acesso. */
+  async contarMovimentacoes(id: number): Promise<number> {
+    return this.db.movimentacao.count({ where: { usuarioId: id } });
+  }
+
+  /** Apaga a conta de vez (só para quem não tem movimentações). */
   async remover(id: number): Promise<void> {
-    await this.db.usuario.update({ where: { id }, data: { ativo: false } });
+    await this.db.usuario.delete({ where: { id } });
+  }
+
+  async arquivar(id: number): Promise<void> {
+    await this.db.usuario.update({
+      where: { id },
+      data: {
+        ativo: false,
+        excluidoEm: new Date(),
+        email: `excluido-${id}@conta-excluida.local`, // libera o e-mail para uma conta nova
+        telefone: null,
+        senhaHash: randomUUID(), // não é um hash válido: nenhuma senha funciona
+      },
+    });
   }
 }

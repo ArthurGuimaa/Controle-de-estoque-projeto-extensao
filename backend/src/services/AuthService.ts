@@ -32,7 +32,7 @@ export class AuthService {
       throw new NaoAutenticadoError('E-mail ou senha incorretos.');
     }
     if (!usuario.ativo) {
-      throw new NaoAutenticadoError('Este usuário está desativado. Fale com o administrador.');
+      throw new NaoAutenticadoError('Este usuário está desativado. Fale com a Chefe do ateliê.');
     }
     const { senhaHash: _senhaHash, ...dados } = usuario;
     return { token: this.tokens.gerar(dados), usuario: dados };

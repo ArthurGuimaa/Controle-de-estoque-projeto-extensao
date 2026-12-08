@@ -52,6 +52,9 @@ model Usuario {
   senhaHash     String
   perfil        Perfil         @default(OPERADOR)
   ativo         Boolean        @default(true)
+  // conta excluída que tinha movimentações: sai da lista e não entra mais,
+  // mas o registro fica para o histórico do estoque continuar mostrando quem fez
+  excluidoEm    DateTime?
   criadoEm      DateTime       @default(now())
   atualizadoEm  DateTime       @updatedAt
   movimentacoes Movimentacao[]

@@ -30,7 +30,7 @@ export class MovimentacaoService {
   async registrar(dados: NovaMovimentacao, usuario: UsuarioAutenticado): Promise<Movimentacao> {
     const operacao = criarOperacaoEstoque(dados.tipo, dados.quantidade, dados.motivo);
     if (!operacao.permitidaPara(usuario.perfil)) {
-      throw new AcessoNegadoError('Apenas o administrador pode fazer ajuste de estoque.');
+      throw new AcessoNegadoError('Apenas o perfil Chefe pode fazer ajuste de estoque.');
     }
     return this.unitOfWork.executar((repos) =>
       aplicarOperacao(repos, dados.materialId, operacao, usuario.id),

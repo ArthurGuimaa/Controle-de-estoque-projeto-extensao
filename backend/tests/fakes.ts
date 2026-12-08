@@ -239,8 +239,24 @@ export class UsuarioMemoria
   extends MemoriaRepository<UsuarioComSenha>
   implements IUsuarioRepository
 {
+  /** movimentações registradas por usuário (os testes preenchem) */
+  readonly movimentacoes = new Map<number, number>();
+  /** contas excluídas que tinham histórico (saem de itens e ficam aqui) */
+  readonly arquivados = new Map<number, UsuarioComSenha>();
+
   private semSenha({ senhaHash: _s, ...u }: UsuarioComSenha): Usuario {
     return u;
+  }
+
+  async contarMovimentacoes(id: number) {
+    return this.movimentacoes.get(id) ?? 0;
+  }
+
+  async arquivar(id: number) {
+    const u = this.itens.get(id);
+    if (!u) return;
+    this.itens.delete(id);
+    this.arquivados.set(id, { ...u, ativo: false, email: `excluido-${id}@conta-excluida.local` });
   }
 
   async listar(filtro: FiltroUsuario) {

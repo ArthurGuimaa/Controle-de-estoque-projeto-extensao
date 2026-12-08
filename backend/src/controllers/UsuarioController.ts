@@ -34,9 +34,9 @@ export class UsuarioController {
     res.status(204).end();
   };
 
-  desativar = async (req: Request, res: Response) => {
+  /** A Chefe exclui a conta (apaga de vez ou arquiva, se houver histórico de estoque). */
+  excluir = async (req: Request, res: Response) => {
     const { id } = esquemas.validar(esquemas.paramId, req.params);
-    await this.service.desativar(id, usuarioLogado(req));
-    res.status(204).end();
+    res.json(await this.service.excluir(id, usuarioLogado(req)));
   };
 }

@@ -33,6 +33,7 @@ export interface FiltroUsuario extends FiltroBusca {
 export interface UsuarioAtualizarDados {
   nome?: string;
   email?: string;
+  telefone?: string | null;
   perfil?: Perfil;
   ativo?: boolean;
 }
@@ -46,6 +47,13 @@ export interface IUsuarioRepository extends IRepository<
   buscarPorIdComSenha(id: number): Promise<UsuarioComSenha | null>;
   atualizarSenha(id: number, senhaHash: string): Promise<void>;
   contarAdminsAtivos(): Promise<number>;
+  /** Quantas movimentações de estoque a pessoa registrou (histórico). */
+  contarMovimentacoes(id: number): Promise<number>;
+  /**
+   * Exclui mantendo o histórico: tira da lista, bloqueia o acesso e libera o e-mail
+   * e o telefone, mas mantém o nome que aparece nas movimentações.
+   */
+  arquivar(id: number): Promise<void>;
 }
 
 // ---------- Categorias ----------

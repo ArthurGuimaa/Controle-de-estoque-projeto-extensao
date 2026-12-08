@@ -34,7 +34,7 @@ export const PROXIMOS_STATUS: Record<StatusEncomenda, StatusEncomenda[]> = {
 };
 
 export const PERFIS: Record<Perfil, string> = {
-  ADMIN: 'Administrador(a)',
+  ADMIN: 'Chefe', // dona do ateliê: acesso total (no código o perfil continua ADMIN)
   OPERADOR: 'Operador(a)',
   CLIENTE: 'Cliente',
 };

@@ -498,7 +498,7 @@ async function main() {
   console.log('Criando usuários...');
   const admin = await prisma.usuario.create({
     data: {
-      nome: 'Administradora do Ateliê',
+      nome: 'Chefe do Ateliê',
       email: variavel('SEED_ADMIN_EMAIL').toLowerCase(),
       senhaHash: await bcrypt.hash(variavel('SEED_ADMIN_SENHA'), 10),
       perfil: 'ADMIN',

@@ -45,7 +45,7 @@ export function Ajuda() {
             vez; se faltar algum, nada é baixado.
           </li>
           <li>
-            <strong>Contei a prateleira e o número não bate</strong> (administrador): no material,
+            <strong>Contei a prateleira e o número não bate</strong> (só Chefe): no material,
             escolha <strong>Ajuste</strong>, informe o saldo contado e o motivo.
           </li>
           <li>
@@ -59,15 +59,21 @@ export function Ajuda() {
             vitrine.
           </li>
           <li>
-            <strong>Novo modelo no catálogo</strong> (administrador): Produtos →{' '}
-            <em>+ Novo produto</em>. Preencha nome, preço (deixe em branco para “sob orçamento”) e a
-            ficha técnica (materiais de UMA peça). O modelo aparece na página pública e na lista
-            “Modelo ou serviço” do formulário de pedido.
+            <strong>Novo modelo no catálogo</strong> (só Chefe): Produtos → <em>+ Novo produto</em>.
+            Preencha nome, preço (deixe em branco para “sob orçamento”) e a ficha técnica (materiais
+            de UMA peça). O modelo aparece na página pública e na lista “Modelo ou serviço” do
+            formulário de pedido.
           </li>
           <li>
-            <strong>Nova funcionária</strong> (administrador): <Link to="/usuarios">Usuários</Link>{' '}
-            → <em>+ Novo usuário</em> com uma senha provisória. Ela troca a senha em{' '}
-            <Link to="/minha-conta">Minha conta</Link>.
+            <strong>Nova funcionária</strong> (só Chefe): <Link to="/usuarios">Usuários</Link> →{' '}
+            <em>+ Novo usuário</em> com o perfil Operador(a) e uma senha provisória. Ela troca a
+            senha em <Link to="/minha-conta">Minha conta</Link>.
+          </li>
+          <li>
+            <strong>Funcionária saiu do ateliê</strong> (só Chefe):{' '}
+            <Link to="/usuarios">Usuários</Link> → <em>Excluir</em>. Ela perde o acesso e sai da
+            lista; as entradas e saídas que ela registrou continuam no histórico com o nome dela.
+            Para só bloquear por um tempo, use <em>Desativar</em>.
           </li>
         </ol>
       </section>
@@ -83,7 +89,7 @@ export function Ajuda() {
           <thead>
             <tr>
               <th>Ação</th>
-              <th>Administrador(a)</th>
+              <th>Chefe</th>
               <th>Operador(a)</th>
             </tr>
           </thead>
@@ -91,7 +97,7 @@ export function Ajuda() {
             {PERMISSOES.map(([acao, admin, operador]) => (
               <tr key={acao}>
                 <td data-rotulo="Ação">{acao}</td>
-                <td data-rotulo="Administrador(a)">{admin ? '✅' : '—'}</td>
+                <td data-rotulo="Chefe">{admin ? '✅' : '—'}</td>
                 <td data-rotulo="Operador(a)">{operador ? '✅' : '—'}</td>
               </tr>
             ))}
@@ -104,8 +110,7 @@ export function Ajuda() {
         <ul>
           <li>O formulário público pede só nome e telefone, com aceite do aviso de privacidade.</li>
           <li>
-            Se um cliente pedir para apagar os dados, o administrador exclui a encomenda em
-            Encomendas.
+            Se um cliente pedir para apagar os dados, a Chefe exclui a encomenda em Encomendas.
           </li>
           <li>Não compartilhe sua senha. Troque a senha provisória no primeiro acesso.</li>
           <li>
@@ -129,7 +134,7 @@ export function Ajuda() {
             <strong>Sessão expirada:</strong> entre de novo com seu e-mail e senha.
           </li>
           <li>
-            <strong>Esqueci a senha:</strong> peça ao administrador para redefinir em Usuários.
+            <strong>Esqueci a senha:</strong> peça à Chefe para redefinir em Usuários.
           </li>
         </ul>
       </section>
